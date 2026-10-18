@@ -8,6 +8,7 @@ const sources = ["plex", "jellyfin", "emby", "kodi", "scrob", "stremio", "silo",
 const sinks = ["myanimelist", "kitsu", "plex", "jellyfin", "emby", "kodi", "crosswatch", "trakt", "simkl", "mdblist", "floppy", "punchplay", "bingebase", "flicklist", "wetrakr", "movieparadise", "anilist", "scrob", "silo", "tofa"];
 const ratingSinks = ["kitsu", "myanimelist", "crosswatch", "trakt", "simkl", "mdblist", "floppy", "punchplay", "flicklist", "wetrakr", "movieparadise", "anilist", "scrob", "silo"];
 const mediaSinks = ["plex", "jellyfin", "emby", "kodi", "silo", "tofa"];
+const pauseOptionSinks = ["wetrakr", "mdblist"];
 
 function flashCopied(btn) {
   if (!btn) return;
@@ -663,6 +664,11 @@ function optionsPanel(r) {
     ? `<label class="scrm-toggle-row ${animeGlobalOn ? "" : "is-disabled"}"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">animation</span><span><strong>${TH("scrobbler.routeModal.animeMapping")}</strong><small>${animeGlobalOn ? T("scrobbler.routeModal.animeMappingHint") : T("scrobbler.routeModal.enableAnimeFirst")}</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-anime-mapping" ${r.options.watch?.anime_mapping ? "checked" : ""} ${animeGlobalOn ? "" : "disabled"}><span class="scrm-switch-track"></span></span></label>`
     : "";
   const anilistHint = r.sink === "anilist" ? anilistMappingHint(animeGlobalOn) : "";
+  const mdblistPauseHint = r.sink === "mdblist" ? " Pauses in that range are also held at 79%." : "";
+  const sinkPauseOptions = pauseOptionSinks.includes(r.sink)
+    ? `<label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">play_disabled</span><span><strong>Only send pause and stop</strong><small>Skip start events and progress pings; only pause and stop are forwarded.</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-only-pause-and-stop" ${r.options?.only_pause_and_stop ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>
+       <label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">pause_circle</span><span><strong>Pause instead of watched below threshold</strong><small>When a stop is between 80% and the watched threshold, send a pause at 79% to avoid automatic watched marking.${mdblistPauseHint}</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-force-pause-below-threshold" ${r.options?.force_pause_below_threshold ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>`
+    : "";
   return `
     <section class="scrm-panel ${activeTab === "options" ? "active" : ""}" data-panel="options">
       ${anilistHint}
@@ -685,6 +691,7 @@ function optionsPanel(r) {
       ${unresolvedFallback}
       ${pkcSupport}
       ${manualMarks}
+      ${sinkPauseOptions}
       ${animeMapping}
       ${r.sink === "simkl" ? `<label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">replay</span><span><strong>${TH("scrobbler.routeModal.trackRewatches")}</strong><small>${TH("scrobbler.routeModal.simklRewatchHint")}</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-simkl-rewatches" ${r.options.watch?.simkl_rewatches === true ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>` : ""}
     </section>
@@ -872,6 +879,8 @@ function collect() {
   if (String(root.querySelector("#scr-sink")?.value || draft.sink || "").toLowerCase() === "simkl") watch.simkl_rewatches = !!root.querySelector("#scr-simkl-rewatches")?.checked;
   const ratingsMode = root.querySelector("#scr-ratings-mode")?.value || "off";
   const sinkValue = String(sinkEl?.value || draft.sink || "").toLowerCase();
+  const only_pause_and_stop = !!root.querySelector("#scr-only-pause-and-stop")?.checked;
+  const force_pause_below_threshold = !!root.querySelector("#scr-force-pause-below-threshold")?.checked;
   const previousDestination = draft?.options?.destination || {};
   const copiesEl = root.querySelector("#scr-update-all-copies");
   const destination = mediaSinks.includes(sinkValue) ? {
@@ -894,6 +903,7 @@ function collect() {
       scrobble,
       watch,
       ...(destination ? { destination } : {}),
+      ...(pauseOptionSinks.includes(sinkValue) ? { only_pause_and_stop, force_pause_below_threshold } : {}),
       ratings: provider === "plex" ? {
         mode: ratingsMode,
         targets: [...root.querySelectorAll("[data-rating-target]:checked")].map((x) => x.dataset.ratingTarget),

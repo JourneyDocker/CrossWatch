@@ -2,6 +2,7 @@
 # CrossWatch - Multi-Platform Media Monitoring and Scrobbling
 # Copyright (c) 2025-2026 CrossWatch / Cenodude (https://github.com/cenodude/CrossWatch)
 from __future__ import annotations
+from collections.abc import Mapping
 from typing import Any
 from cw_platform.account_match import exact_media_account_name
 from cw_platform.provider_instances import (
@@ -55,6 +56,14 @@ ROUTE_POLL_KEYS = ("poll_seconds", "idle_poll_seconds")
 ROUTE_POLL_PROVIDERS = {"emby", "jellyfin", "kodi", "scrob", "silo"}
 ROUTE_WATCH_BOOLEAN_KEYS = {"unresolved_user_fallback", "anime_mapping", "simkl_rewatches", "plexkodiconnect_support", "manual_marks"}
 ROUTE_WATCH_STRICT_BOOLEAN_KEYS = {"simkl_rewatches", "plexkodiconnect_support"}
+# Shared sink route options. Add a sink to ROUTE_SINK_BOOLEAN_SINKS to offer these.
+ROUTE_SINK_BOOLEAN_KEYS = ("only_pause_and_stop", "force_pause_below_threshold")
+ROUTE_SINK_BOOLEAN_SINKS = {"wetrakr", "mdblist"}
+
+
+def route_sink_option(options: Any, key: str) -> bool:
+    raw = options if isinstance(options, Mapping) else {}
+    return raw.get(key) is True
 
 
 def same_scrobble_endpoint(provider: Any, provider_instance: Any, sink: Any, sink_instance: Any) -> bool:
@@ -265,6 +274,10 @@ def normalize_route_options(options: Any) -> dict[str, Any]:
         if "update_all_copies" in destination_raw:
             destination["update_all_copies"] = destination_raw.get("update_all_copies") is not False
         out["destination"] = destination
+
+    for key in ROUTE_SINK_BOOLEAN_KEYS:
+        if key in raw:
+            out[key] = raw.get(key) is True
     return out
 
 
@@ -306,6 +319,9 @@ def normalize_route(route: dict[str, Any], fallback_id: str) -> dict[str, Any]:
             options["watch"].pop(key, None)
     if sink not in ROUTE_MEDIA_SINKS:
         options.pop("destination", None)
+    if sink not in ROUTE_SINK_BOOLEAN_SINKS:
+        for key in ROUTE_SINK_BOOLEAN_KEYS:
+            options.pop(key, None)
     profile_id = normalize_user_profile_id(r.get("profile_id") or r.get("profileId"))
 
     out = {

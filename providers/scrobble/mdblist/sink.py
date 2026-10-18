@@ -26,7 +26,7 @@ except Exception:
 
 from providers.scrobble._auto_remove_watchlist import remove_across_providers_by_ids as _rm_across
 from providers.scrobble._watched_gate import resolve_stop_action, scrobble_watch_policy
-from providers.scrobble.routes import progress_step
+from providers.scrobble.routes import progress_step, route_sink_option
 from providers.sync.mdblist._auth import daily_limit_hit
 try:
     from providers.scrobble.scrobble import ScrobbleSink, ScrobbleEvent, mask_account as _mask_account  # type: ignore
@@ -49,6 +49,10 @@ except ImportError:
 MDBLIST_API = "https://api.mdblist.com"
 APP_AGENT = http_user_agent("Watcher", override_env="CW_MDBLIST_UA")
 _AR_TTL = 60
+
+# MDBList's pause endpoint marks the item watched when progress is at or above
+# this value, so pauses at that line are sent one point below to stay resumable.
+_PAUSE_WATCHED_AT = 80
 
 _RESOLVE_TTL_S = 30 * 86400
 _RESOLVE_NEG_TTL_S = 6 * 3600
@@ -652,12 +656,27 @@ class MDBListSink(ScrobbleSink):
         p_now = _clamp(getattr(ev, "progress", 0) or 0)
         force_seek = bool((getattr(ev, 'raw', None) or {}).get('_cw_seek'))
         preserve_stop = bool((getattr(ev, 'raw', None) or {}).get('_cw_preserve_stop'))
+        keep_stop = force_seek or preserve_stop
+        scrobble_cfg = cfg.get("scrobble") if isinstance(cfg.get("scrobble"), Mapping) else {}
+        watch_cfg = scrobble_cfg.get("watch") if isinstance(scrobble_cfg.get("watch"), Mapping) else {}
+        route_opts = watch_cfg.get("route_options") if isinstance(watch_cfg.get("route_options"), Mapping) else {}
+        skip_start = route_sink_option(route_opts, "only_pause_and_stop")
+        force_pause_below = route_sink_option(route_opts, "force_pause_below_threshold")
         tol = _regress_tolerance_percent(cfg)
         p_sess = self._p_sess.get((sk, mk), -1)
         p_glob = self._p_glob.get(mk, -1)
 
         last_act = self._a_sess.get((sk, mk))
         last_bucket = self._p_step.get((sk, mk), -1)
+
+        # Route option: suppress start events and progress pings (including seeks).
+        # Bookkeeping still runs so the stop safeguard sees the real position.
+        if action == "start" and skip_start:
+            self._p_sess[(sk, mk)] = p_now
+            if p_now > (p_glob if p_glob >= 0 else -1):
+                self._p_glob[mk] = int(p_now)
+            _log("start tracked but not sent by route option only_pause_and_stop", "DEBUG")
+            return {"ok": True, "log_status": "skipped", "reason": "start_skipped_by_option"}
 
         if action == "start":
             self._note_watch(ev, "start", cfg, p_now)
@@ -706,7 +725,7 @@ class MDBListSink(ScrobbleSink):
             return {"ok": True, "log_status": "skipped", "reason": "start_suppressed"}
 
         if action_in == "stop":
-            if (not preserve_stop) and p_send >= 98 and last_sess >= 0 and last_sess < thr and (p_send - last_sess) >= 30:
+            if (not keep_stop) and p_send >= 98 and last_sess >= 0 and last_sess < thr and (p_send - last_sess) >= 30:
                 _log(f"Demote STOP→PAUSE (jump {last_sess}%→{p_send}%, thr={thr})", "DEBUG")
                 action = "pause"
                 p_send = last_sess
@@ -730,6 +749,20 @@ class MDBListSink(ScrobbleSink):
                         "progress_step": step, "previous_bucket": last_bucket, "progress_bucket": bucket}
             if last_act == "start":
                 p_payload = bucket
+
+        # MDBList marks the item watched when a pause arrives at >= 80%. With the
+        # route option on, keep pauses below that line: stop-derived pauses always
+        # (unless the stop was explicit or seek-driven), and genuine pauses while
+        # below the watched threshold, where MDBList would otherwise mark it watched.
+        if action == "pause" and force_pause_below and p_payload >= _PAUSE_WATCHED_AT:
+            clamp = (not keep_stop) if action_in == "stop" else (float(p_payload) < watched_at)
+            if clamp:
+                _log(
+                    f"Clamp pause {p_payload}% → {_PAUSE_WATCHED_AT - 1}% "
+                    f"(route option force_pause_below_threshold)",
+                    "DEBUG",
+                )
+                p_payload = _PAUSE_WATCHED_AT - 1
 
         self._p_sess[(sk, mk)] = p_send
         if p_send > (p_glob if p_glob >= 0 else -1):
