@@ -1,0 +1,4 @@
+schedules:
+  sync-upstream.yml:
+    - cron: '10 * * * *'
+      timezone: 'America/Chicago'
