@@ -670,7 +670,6 @@ function optionsPanel(r) {
   return `
     <section class="scrm-panel ${activeTab === "options" ? "active" : ""}" data-panel="options">
       ${anilistHint}
-      ${wetrakrOptions}
       <div class="scrm-journey scrm-journey-compact">
         <span class="material-symbols-rounded scrm-journey-icon">tune</span>
         <div><strong>${TH("scrobbler.routeModal.routeLevel")}</strong><p>${TH("scrobbler.routeModal.routeLevelHint")}<br><b>${TH("scrobbler.routeModal.leaveDefaults")}</b></p></div>
@@ -690,6 +689,7 @@ function optionsPanel(r) {
       ${unresolvedFallback}
       ${pkcSupport}
       ${manualMarks}
+      ${wetrakrOptions}
       ${animeMapping}
       ${r.sink === "simkl" ? `<label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">replay</span><span><strong>${TH("scrobbler.routeModal.trackRewatches")}</strong><small>${TH("scrobbler.routeModal.simklRewatchHint")}</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-simkl-rewatches" ${r.options.watch?.simkl_rewatches === true ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>` : ""}
     </section>
