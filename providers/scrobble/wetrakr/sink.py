@@ -24,7 +24,7 @@ from providers.sync._mod_WETRAKR import WETRAKRModule
 from providers.sync.wetrakr._common import WeTrakrSyncError, account_key, body_of, identity_tokens, int_value, request, resolve_child, write_lock
 from providers.sync.wetrakr._progress import ignored_reason, number, scrobble_media
 from services.activity import record_scrobble_event
-from providers.scrobble.routes import progress_step
+from providers.scrobble.routes import progress_step, route_sink_option
 
 try:
     from _logging import log as BASE_LOG
@@ -124,6 +124,14 @@ class WeTrakrSink:
         progress = number(event.progress)
         if progress is None or not 0 <= progress <= 100:
             return {"ok": False, "error": "invalid_progress", "retryable": False}
+
+        watch_cfg = (config.get("scrobble") or {}).get("watch") or {}
+        route_opts = watch_cfg.get("route_options") if isinstance(watch_cfg.get("route_options"), Mapping) else {}
+        skip_start = route_sink_option(route_opts, "only_pause_and_stop")
+        force_pause_below = route_sink_option(route_opts, "force_pause_below_threshold")
+        seek = bool(event.raw.get("_cw_seek"))
+        keep_stop = seek or bool(event.raw.get("_cw_preserve_stop"))
+
         try:
             item = _item(event)
             body = _body(item, max(0.01, progress))
@@ -131,9 +139,8 @@ class WeTrakrSink:
             self._archive(event, config, event.action, progress, "fail", exc.reason)
             return {"ok": False, "error": exc.reason, "retryable": False}
         adapter = WETRAKRModule(config, self.instance_id)
-        watch = (config.get("scrobble") or {}).get("watch") or {}
-        source = str(watch.get("route_provider") or "watcher")
-        source_instance = str(watch.get("route_provider_instance") or "default")
+        source = str(watch_cfg.get("route_provider") or "watcher")
+        source_instance = str(watch_cfg.get("route_provider_instance") or "default")
         media = {k: v for k, v in body.items() if k not in ("progress", "app_version")}
         scope = json.dumps([account_key(adapter), source, source_instance, event.server_uuid, event.account, event.session_key])
         tokens = identity_tokens(item)
@@ -156,12 +163,22 @@ class WeTrakrSink:
                 return {"ok": False, "error": "completion_unconfirmed", "retryable": False}
             if state.get("completed"):
                 return {"ok": True, "skipped": True, "reason": "session_completed"}
+            # Skipped starts still record progress so the stop safeguard sees the real position.
+            if event.action == "start" and skip_start:
+                state.update(action="start", progress=progress)
+                _log("start tracked but not sent by route option only_pause_and_stop", "DEBUG")
+                return {"ok": True, "skipped": True, "reason": "start_skipped_by_option"}
             action = event.action
             if action == "stop":
                 action = resolve_stop_action(progress, _min_progress(config))
+                # WeTrakr only auto-marks watched on stop at >=80%, so keep a pause below 80%.
+                if force_pause_below and action == "pause" and progress >= 80 and not keep_stop:
+                    body["progress"] = 79.0
+                    _log(f"stop in [80, watched_at) forced to pause at 79% by route option (input p={progress:.1f}%)", "DEBUG")
+                # Suspicious completion: a big jump to >=98% from a low position becomes a pause there.
                 previous = state.get("progress")
-                if (not event.raw.get("_cw_preserve_stop") and not event.raw.get("_cw_seek")
-                        and progress >= 98 and previous is not None and previous < _setting(config, "stop_pause_threshold", 85)
+                if (not keep_stop and progress >= 98 and previous is not None
+                        and previous < _setting(config, "stop_pause_threshold", 85)
                         and progress - previous >= 30):
                     action = "pause"
                     body["progress"] = max(0.01, previous)
@@ -170,7 +187,7 @@ class WeTrakrSink:
                     return {"ok": True, "skipped": True, "reason": "start_suppressed"}
                 body["progress"] = max(2, progress)
                 step = progress_step(_setting(config, "progress_step", 25))
-                if (state.get("action") == "start" and not event.raw.get("_cw_seek")
+                if (state.get("action") == "start" and not seek
                         and abs(progress - state.get("progress", 0)) < step):
                     return {"ok": True, "skipped": True, "reason": "progress_step",
                             "previous_progress": state.get("progress", 0), "progress_step": step}
