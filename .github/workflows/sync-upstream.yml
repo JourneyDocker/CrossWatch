@@ -1,9 +1,6 @@
 name: Sync Upstream
 
 on:
-  schedule:
-    - cron: '10 * * * *' # Run at :10 past every hour
-      timezone: 'America/Chicago'
   workflow_dispatch:
 
 permissions:
