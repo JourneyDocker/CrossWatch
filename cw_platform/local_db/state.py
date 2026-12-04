@@ -1085,6 +1085,48 @@ def pair_state_counts(base_path: str | Path, pair_scope: str | None = None) -> t
         return int(baselines or 0), int(items or 0)
 
 
+def delete_feature_state(
+    base_path: str | Path,
+    provider: str,
+    instance: str,
+    feature: str,
+    *,
+    pair_scope: str | None = None,
+) -> int:
+    """Drop one endpoint's saved feature state, globally and for a pair scope."""
+    provider, instance, feature = _feature_key(provider, instance, feature)
+    if not provider or not feature:
+        return 0
+    with _LOCK:
+        conn = get_conn(base_path)
+        if conn is None:
+            return 0
+        removed = 0
+        with conn:
+            row = conn.execute(
+                "SELECT id FROM provider_feature_state WHERE provider=? AND instance=? AND feature=?",
+                (provider, instance, feature),
+            ).fetchone()
+            if row is not None:
+                state_id = int(row["id"])
+                conn.execute("DELETE FROM baseline_items WHERE provider_state_id=?", (state_id,))
+                conn.execute("DELETE FROM provider_feature_state WHERE id=?", (state_id,))
+                removed += 1
+            if pair_scope:
+                prow = conn.execute(
+                    "SELECT id FROM pair_feature_state WHERE pair_scope=? AND provider=? AND instance=? AND feature=?",
+                    (pair_scope, provider, instance, feature),
+                ).fetchone()
+                if prow is not None:
+                    state_id = int(prow["id"])
+                    conn.execute("DELETE FROM pair_baseline_items WHERE provider_state_id=?", (state_id,))
+                    conn.execute("DELETE FROM pair_feature_state WHERE id=?", (state_id,))
+                    removed += 1
+        if removed:
+            _invalidate()
+        return removed
+
+
 def clear_pair_state(base_path: str | Path, pair_scope: str) -> tuple[int, int]:
     with _LOCK:
         conn = get_conn(base_path)
