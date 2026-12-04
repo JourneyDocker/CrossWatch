@@ -829,6 +829,10 @@ def run_one_way_feature(  # pyright: ignore[reportGeneralTypeIssues]
     flags = _resolve_flags(fcfg, sync_cfg)
     allow_adds = flags["allow_adds"]
     allow_removes = flags["allow_removals"]
+    push_only = bool(getattr(ctx, "pair_push_only", False))
+    if push_only:
+        allow_removes = False
+        emit("debug", msg="pair.push_only", src=src, dst=dst, feature=feature)
 
     Hs = health_map.get(f"{src}#{src_inst}") or health_map.get(src) or {}
     Hd = health_map.get(f"{dst}#{dst_inst}") or health_map.get(dst) or {}
@@ -2403,7 +2407,7 @@ def run_one_way_feature(  # pyright: ignore[reportGeneralTypeIssues]
                     out[fld] = merged
         return out
 
-    if (not cancelled) and (not dry_run_flag) and (not dst_down) and needs_post_apply_refresh(post_apply_add_res):
+    if (not cancelled) and (not dry_run_flag) and (not dst_down) and (not push_only) and needs_post_apply_refresh(post_apply_add_res):
         _r = post_apply_add_res or {}
         emit("post_apply_refresh:start", provider=dst, instance=dst_inst, feature=feature,
              reason="accepted_not_live_confirmed",
@@ -2443,12 +2447,12 @@ def run_one_way_feature(  # pyright: ignore[reportGeneralTypeIssues]
             dry_run=dry_run_flag, emit=emit, review=review, src_inst=src_inst, dst_inst=dst_inst,
         )
 
-    if continue_watching_requested(feature, fcfg) and not (cancelled or src_down or dst_down or src_suspect or dst_suspect):
+    if continue_watching_requested(feature, fcfg) and (not push_only) and not (cancelled or src_down or dst_down or src_suspect or dst_suspect):
         sync_continue_watching_removals(ctx.state_store, src=(src, src_inst, src_ops, src_cfg),
                                         dst=(dst, dst_inst, dst_ops, dst_cfg), two_way=False,
                                         dry_run=dry_run_flag, emit=emit, fcfg=fcfg, blocked=manual_blocks, review=review)
 
-    if reset_plan and not (cancelled or src_down or dst_down or src_suspect or dst_suspect):
+    if reset_plan and (not push_only) and not (cancelled or src_down or dst_down or src_suspect or dst_suspect):
         reset_plan.unwatch = reset_plan.settle(adds, alias=_alias_index, find=_find_in_idx,
                                                unblocked=lambda items: _filter_manual_block(items, manual_blocks))
         apply_reset_unwatches(reset_plan, dst_ops=dst_ops, dst_cfg=dst_cfg, feature=feature, dry_run=dry_run_flag,
@@ -2458,7 +2462,18 @@ def run_one_way_feature(  # pyright: ignore[reportGeneralTypeIssues]
                           dropped=(set() if src_tags_dropped else set(src_dropped_tokens)) | set(dst_dropped_tokens),
                           reset_plan=reset_plan, emit=emit)
 
-    if (not cancelled) and getattr(ctx, "write_state_json", True):
+    if push_only and not dry_run_flag:
+        try:
+            endpoint = (str(dst).upper(), dst_inst)
+            if endpoint not in getattr(ctx, "pair_tracked_endpoints", set()):
+                removed_state = ctx.state_store.delete_feature_state(dst, dst_inst, feature)
+                if removed_state:
+                    emit("debug", msg="pair.push_only.cleared", dst=dst, instance=dst_inst,
+                         feature=feature, removed=removed_state)
+        except Exception:
+            pass
+
+    if (not cancelled) and getattr(ctx, "write_state_json", True) and not push_only:
         try:
             provs_block: dict[str, Any] = {}
 
