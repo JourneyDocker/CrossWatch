@@ -236,6 +236,11 @@ class StateStore:
             last_sync_epoch=last_sync_epoch,
         )
 
+    def delete_feature_state(self, provider: str, instance: str, feature: str) -> int:
+        return sqlite_state.delete_feature_state(
+            self.base_path, provider, instance, feature, pair_scope=self.pair_scope,
+        )
+
     def save_feature_blocks(
         self,
         blocks: Mapping[tuple[str, str, str], Mapping[str, Any]],
