@@ -520,6 +520,23 @@ def run_pairs(ctx) -> dict[str, Any]:
     pairs = _pairs_for_run(ctx, cfg)
     health_map = read_once("health", lambda: _collect_health_for_run(ctx, pairs), scoped=False)
 
+    def _pair_endpoints(item: Mapping[str, Any]) -> set[tuple[str, str]]:
+        out: set[tuple[str, str]] = set()
+        for side in ("source", "target"):
+            provider = str(item.get(side) or "").upper().strip()
+            if provider:
+                out.add((provider, normalize_instance_id(item.get(f"{side}_instance"))))
+        return out
+
+    tracked_endpoints: set[tuple[str, str]] = set()
+    for item in (cfg.get("pairs") or []):
+        if not isinstance(item, Mapping):
+            continue
+        if not coerce_bool(item.get("enabled", True), True) or coerce_bool(item.get("push_only"), False):
+            continue
+        tracked_endpoints |= _pair_endpoints(item)
+    ctx.pair_tracked_endpoints = tracked_endpoints
+
     emit(
         "run:start",
         dry_run=coerce_bool(ctx.dry_run) or coerce_bool(sync_cfg.get("dry_run", False)),
@@ -574,6 +591,8 @@ def run_pairs(ctx) -> dict[str, Any]:
 
         feat_map = dict(pair.get("features") or {})
         mode = str(pair.get("mode") or "one-way").lower().strip()
+        push_only = mode != "two-way" and coerce_bool(pair.get("push_only"), False)
+        ctx.pair_push_only = push_only
 
         selector_raw = str(pair.get("feature") or "").strip().lower()
         used_defaults = (not selector_raw or selector_raw == "multi") and not feat_map
@@ -784,6 +803,7 @@ def run_pairs(ctx) -> dict[str, Any]:
                 finally:
                     ctx.config = prev_cfg
                     ctx.state_store = prev_store
+    ctx.pair_push_only = False
     if not cancelled:
         from ._status_mapping import report_skipped, run_status_mappings, skip_reason
         try:

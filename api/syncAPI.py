@@ -246,6 +246,9 @@ def _enforce_pair_feature_constraints(pair: dict[str, Any]) -> None:
     from cw_platform.path_matching import pair_enabled
 
     pair["path_matching"] = pair_enabled(pair)
+    pair["push_only"] = coerce_bool(pair.get("push_only"), False)
+    if not pair["push_only"] or str(pair.get("mode") or "").strip().lower().startswith("two"):
+        pair.pop("push_only", None)
     src = str(pair.get("source") or "").strip().upper()
     dst = str(pair.get("target") or "").strip().upper()
     feats = pair.get("features")
@@ -2350,6 +2353,7 @@ class PairIn(BaseModel):
     mode: str | None = None
     enabled: bool | None = None
     path_matching: bool | None = None
+    push_only: bool | None = None
     providers: dict[str, Any] | None = None
     status_mapping: dict[str, Any] | None = None
     features: dict[str, Any] | None = None
@@ -2365,6 +2369,7 @@ class PairPatch(BaseModel):
     mode: str | None = None
     enabled: bool | None = None
     path_matching: bool | None = None
+    push_only: bool | None = None
     providers: dict[str, Any] | None = None
     status_mapping: dict[str, Any] | None = None
     features: dict[str, Any] | None = None

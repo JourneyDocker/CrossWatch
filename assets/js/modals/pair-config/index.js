@@ -441,6 +441,7 @@ function defaultState(){
     pairProviders:{},statusMapping:null,path_matching:false,match_users:false,user_matches:{},
     pair_remove_mode:"source_deletes",
     pair_remove_mode_touched:false,
+    push_only:false,
     jellyfin:{watchlist:{mode:"favorites",playlist_name:"Watchlist"}},
     emby:{watchlist:{mode:"favorites",playlist_name:"Watchlist"}},
     globals:{
@@ -1518,6 +1519,8 @@ function renderFeaturePanel(state){
     const removeModeRow=removeModeDisabled
       ? `<div class="opt-row muted"><label data-tip-id="gl-oneway-remove">${TH("pairs.cfg.removeMode")}</label><span class="provider-card-badge" title="${TH("pairs.cfg.keptOneWay")}">${removeModeLabel}</span></div>`
       : `<div class="opt-row"><label for="gl-oneway-remove">${TH("pairs.cfg.removeMode")}</label><label class="switch"><input id="gl-oneway-remove" type="checkbox" ${normalizeRemoveMode(state.pair_remove_mode)==="source_deletes"?"checked":""}><span class="slider"></span></label></div>`;
+    const pushOnlyRow=removeModeDisabled ? "" :
+      `<div class="opt-row"><label for="gl-push-only" data-tip-id="gl-push-only">${TH("pairs.cfg.pushOnly")}</label><label class="switch"><input id="gl-push-only" type="checkbox" ${state.push_only?"checked":""}><span class="slider"></span></label></div><div class="muted">${TH("pairs.cfg.pushOnlyHint")}</div>`;
     const pct = Math.round((Number.isFinite(rt.suspect_shrink_ratio)?rt.suspect_shrink_ratio:0.1)*100);
     const minPrevVal = Number.isFinite(rt.suspect_min_prev)?rt.suspect_min_prev:20;
     const guardInputType = window.matchMedia('(max-width:760px)').matches ? 'number' : 'range';
@@ -1553,6 +1556,7 @@ function renderFeaturePanel(state){
       </div>`;
     right.innerHTML=`<div class="panel-title small">${TH("pairs.cfg.pairSafety")}</div>
       ${removeModeRow}
+      ${pushOnlyRow}
       ${hasPlex(state)||hasJelly(state)||hasEmby(state)||hasSilo(state)||hasFloppy(state)?`<div class="panel-title small">${TH("pairs.cfg.matching")}</div>`:""}
       ${hasPlex(state)?`<div class="opt-row"><label for="plx-strict-ids">${TH("pairs.cfg.plexStrict")}</label><label class="switch"><input id="plx-strict-ids" type="checkbox" ${getPairProviderStrictValue(state, "plex")?"checked":""}><span class="slider"></span></label></div>`:""}
       ${hasJelly(state)?`<div class="opt-row"><label for="jf-strict-ids">${TH("pairs.cfg.jfStrict")}</label><label class="switch"><input id="jf-strict-ids" type="checkbox" ${getPairProviderStrictValue(state, "jellyfin")?"checked":""}><span class="slider"></span></label></div>`:""}
@@ -2575,6 +2579,7 @@ function bindChangeHandlers(state,root){
         state.pair_remove_mode=!!Q("#gl-oneway-remove")?.checked ? "source_deletes" : "mirror";
         state.pair_remove_mode_touched=true;
       }
+      state.push_only=!!Q("#gl-push-only")?.checked;
     }
 
     if(id==="cx-jf-wl-mode-fav"||id==="cx-jf-wl-mode-pl"||id==="cx-jf-wl-mode-col"||id==="cx-jf-wl-pl-name"){
@@ -2810,6 +2815,7 @@ function buildPayload(state,wrap){
   const payload={source:src,target:dst,source_instance:String(srcInst||"default"),target_instance:String(dstInst??"default"),enabled,mode:modeTwo?"two-way":"one-way",features};
   payload.status_mapping=statusMappingPayload({...state,src,dst,src_instance:srcInst,dst_instance:dstInst,mode:payload.mode,twoWay:modeTwo,statusEnabled:!!features.history?.use_source_status});
   payload.path_matching=supportsPathMatching({src,dst})&&!!state.path_matching;
+  payload.push_only=!!state.push_only && !modeTwo;
   payload.match_users=supportsMatchUsers({src,dst})&&!!state.match_users;
   payload.user_matches=payload.match_users?{...(state.user_matches||{})}:{};
   const eid=wrap.dataset&&wrap.dataset.editingId?String(wrap.dataset.editingId||""):"";
@@ -2937,6 +2943,7 @@ export default{
       state.pairProviders = normalizePairProviders(pair.providers);
       state.statusMapping = pair.status_mapping ? jclone(pair.status_mapping) : null;
       state.path_matching = !!pair.path_matching;
+      state.push_only = !!pair.push_only;
       state.match_users = !!pair.match_users;
       state.user_matches = pair.user_matches && typeof pair.user_matches === "object" ? { ...pair.user_matches } : {};
       state.editing_pair_id = pair?.id ? String(pair.id) : "";
