@@ -146,7 +146,7 @@ def register_ui_root(app: FastAPI) -> None:
 
 
 _HELPER_SCRIPTS = (
-    "mobile-experience.js", "selection-bar.js", "card-actions.js", "airing-card.js", "help-links.js", "touch-help.js", "provider-meta.js", "feature-meta.js", "icon-select.js", "profile-select.js", "page-loader.js", "dom.js", "events.js", "auth-state.js", "pwa-install.js", "account-menu.js", "mobile-settings.js", "notifications.js", "api.js", "view-cache.js", "core.js", "details-log.js",
+    "mobile-experience.js", "selection-bar.js", "card-actions.js", "airing-card.js", "help-links.js", "touch-help.js", "provider-meta.js", "sync-guards.js", "feature-meta.js", "icon-select.js", "profile-select.js", "page-loader.js", "dom.js", "events.js", "auth-state.js", "pwa-install.js", "account-menu.js", "mobile-settings.js", "notifications.js", "api.js", "view-cache.js", "core.js", "details-log.js",
     "media-meta.js", "trailer.js", "playing-card.js", "watchlist-preview.js", "profile-datetime.js", "providers-ui.js", "settings-ui.js", "settings-save.js", "maintenance.js", "backups.js",
     "restart_apply.js",
 )
@@ -156,7 +156,7 @@ _APP_SCRIPTS = (
     "scrobbler.js", "user-profiles.js", "app-users.js", "mcp-access.js", "assistant-settings.js",
 )
 _USER_HELPER_SCRIPTS = (
-    "mobile-experience.js", "selection-bar.js", "card-actions.js", "airing-card.js", "help-links.js", "touch-help.js", "provider-meta.js", "icon-select.js", "profile-select.js", "page-loader.js", "dom.js", "events.js", "auth-state.js", "pwa-install.js", "account-menu.js", "mobile-settings.js", "notifications.js", "api.js", "view-cache.js", "core.js",
+    "mobile-experience.js", "selection-bar.js", "card-actions.js", "airing-card.js", "help-links.js", "touch-help.js", "provider-meta.js", "sync-guards.js", "icon-select.js", "profile-select.js", "page-loader.js", "dom.js", "events.js", "auth-state.js", "pwa-install.js", "account-menu.js", "mobile-settings.js", "notifications.js", "api.js", "view-cache.js", "core.js",
     "media-meta.js", "trailer.js", "playing-card.js", "watchlist-preview.js", "profile-datetime.js",
 )
 _USER_APP_SCRIPTS = (
@@ -3091,7 +3091,7 @@ def _get_user_page_html(user: dict | None, *, hub: bool, language: str | None = 
             <label class="cw-set-copy" for="profile-pref-timezone"><strong>[[t:profile.settings.timezone]]</strong><small>[[t:profile.settings.timezoneHint]]</small></label>
             <div class="cw-set-inline cw-set-field">
               <input id="profile-timezone-search" class="cw-set-input" type="search" placeholder="[[t:profile.settings.searchTimezones]]" aria-label="[[t:profile.settings.searchTimezones]]" aria-controls="profile-pref-timezone" autocomplete="off">
-              <select id="profile-pref-timezone" class="cw-set-input" data-cw-native-select="true"><option value="auto">[[t:profile.settings.autoBrowser]]</option><option value="UTC">UTC</option></select>
+              <span class="cw-set-select"><select id="profile-pref-timezone" class="cw-set-input" data-cw-native-select="true"><option value="auto">[[t:profile.settings.autoBrowser]]</option><option value="UTC">UTC</option></select></span>
               <small id="profile-timezone-results" role="status" hidden></small>
             </div>
           </div>
