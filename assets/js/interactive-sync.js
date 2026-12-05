@@ -17,6 +17,7 @@
   let feature = "", result = "", query = "", mappingDirty = false, mappingWorkspace = null;
   let pageData = { items: [], total: 0 }, pageLoading = false, pageRequest = 0, pageController = null, searchTimer = null;
   let progressTimer = null, progressReceived = Date.now(), pollFailures = 0;
+  const excluding = new Set();
   let downloadOpen = false, downloadScope = "all", downloadFormat = "csv", downloading = false, noticesExpanded = null;
   const PAGE_SIZE = 75;
   const css = document.createElement("link");
@@ -30,6 +31,7 @@
     if (!response.ok || data.ok === false) {
       const error = new Error(data.detail || data.error || T("sync.review.requestFailed"));
       error.status = response.status;
+      error.data = data;
       throw error;
     }
     return data;
@@ -147,7 +149,7 @@
     const determinate = p.percent != null && p.total > 0;
     const detailsOpen = host.querySelector(".is-progress-details")?.open;
     const recent = (p.recent || []).slice().reverse();
-    const clock = row => esc(new Date(row.at * 1000).toLocaleTimeString((window.CW?.I18n || window.__cwI18n)?.locale));
+    const clock = row => esc((window.CW?.I18n || window.__cwI18n)?.date?.(row.at, { timeStyle: "medium" }));
     return `<section class="is-run-progress" aria-label="${TH("sync.review.progressLabel")}">
       <div class="is-progress-top"><div><div class="is-eyebrow">${applying ? T("sync.review.applying") : T("sync.review.preparingCaps")}</div><h2>${esc(p.label || T("sync.review.checking"))}</h2></div><span class="is-live"><i></i><span data-progress-connection>${TH("sync.review.connected")}</span></span></div>
       <ol class="is-progress-stages">${stages.map(([key, label], i) => `<li class="${i === index ? "current" : i < index ? "finished" : ""}" ${i === index ? 'aria-current="step"' : ""}><span>${i < index ? '<span class="material-symbols-rounded" aria-hidden="true">check</span>' : i + 1}</span>${label}</li>`).join("")}</ol>
@@ -298,7 +300,7 @@
     const ts = row.previous_attempt?.ts;
     if (row.reason_origin !== "previous_attempt" || typeof ts !== "number") return "";
     const date = new Date(ts * 1000);
-    return Number.isFinite(date.getTime()) ? `<small>${TH("sync.review.previousAttempt", {time: date.toLocaleString((window.CW?.I18n || window.__cwI18n)?.locale)})}</small>` : "";
+    return Number.isFinite(date.getTime()) ? `<small>${TH("sync.review.previousAttempt", {time: (window.CW?.I18n || window.__cwI18n)?.date?.(date)})}</small>` : "";
   }
   function reasonDetailsHTML(row) {
     const message = row.explanation || row.reason || "";
@@ -337,7 +339,7 @@
     const changes = totals.added + totals.updated + totals.removed;
     const columns = [["added", T("sync.review.added")], ["updated", T("sync.review.updated")], ["removed", T("sync.review.removed")], ["skipped", T("sync.review.skipped")], ["unresolved", T("sync.review.unresolved")], ["blocked", T("sync.review.blocked")], ["errors", T("sync.review.errors")]];
     const cells = row => columns.map(([key]) => `<td>${row[key] == null ? "—" : number(row[key])}</td>`).join("");
-    const date = value => value ? esc(new Date(value).toLocaleString((window.CW?.I18n || window.__cwI18n)?.locale)) : "—";
+    const date = value => value ? esc((window.CW?.I18n || window.__cwI18n)?.date?.(new Date(value))) : "—";
     return `<section class="is-report" aria-label="${TH("sync.review.completionReport")}">
       <div class="is-report-outcome ${esc(report.outcome)}" role="status"><span class="material-symbols-rounded" aria-hidden="true">${icon}</span><div><h2>${heading}</h2><p>${description}</p></div><span class="is-report-duration">${duration(report.duration_seconds)}</span></div>
       <div class="is-metrics is-report-metrics">${columns.slice(0, 4).map(([key, label]) => `<div><strong>${number(totals[key])}</strong><span>${label}</span></div>`).join("")}</div>
@@ -403,7 +405,7 @@
       <div class="is-list-actions"><span>${pageLoading ? T("sync.review.loadingPage") : TH("sync.review.matching", {count: Number(pageData.total || 0)})}</span>${hiddenCount ? `<button class="is-link" data-action="toggle-library" title="${TH("sync.review.notInLibraryHint")}">${result === "not_in_library" ? T("sync.review.backToProposed") : TH("sync.review.hiddenNotInLibrary", {count: hiddenCount})}</button>` : ""}${session?.tracker_import ? "" : `<button class="is-btn is-small" data-action="map-selected" ${locked || !selectedCount ? "disabled" : ""} title="${TH("sync.review.editCheckedHint")}">${TH("sync.review.editSelected")}</button>`}<div class="is-header-actions"><button class="is-btn is-small is-primary" data-action="select" title="${TH("sync.review.selectAllHint")}" ${locked || !selectableCount || filteredSelected === selectableCount ? "disabled" : ""}><span class="material-symbols-rounded" aria-hidden="true">select_all</span>${TH(feature || result || query ? "sync.review.selectAllFiltered" : "sync.review.selectAll")}</button><button class="is-btn is-small" data-action="deselect" title="${TH("sync.review.deselectAllHint")}" ${locked || !filteredSelected ? "disabled" : ""}>${TH(feature || result || query ? "sync.review.deselectAllFiltered" : "sync.review.deselectAll")}</button></div></div>
       <div class="is-table-wrap" aria-busy="${pageLoading}"><table class="is-table"><thead><tr><th scope="col"><input type="checkbox" data-select-all aria-label="${TH("sync.review.selectAllMatching")}" title="${TH("sync.review.selectToggleHint")}" ${selectableCount > 0 && filteredSelected === selectableCount ? "checked" : ""} ${locked || !selectableCount ? "disabled" : ""}></th><th scope="col">${TH("sync.review.item")}</th><th scope="col">${TH("sync.review.feature")}</th><th scope="col">${TH("sync.review.proposedChange")}</th><th scope="col">${TH("sync.review.review")}</th></tr></thead><tbody>${rows.map(row => {
         if (row.result === "conflict") return `<tr class="is-conflict"><td><span class="material-symbols-rounded" aria-hidden="true">compare_arrows</span></td><td><strong>${esc(title(row.left))}</strong><small>${row.left?._cw_status_mapping ? T("sync.review.titleStatus") : esc(row.key)}</small></td><td>${esc(row.feature)}</td><td><span class="is-badge conflict">${TH("sync.review.conflict")}</span><small>${esc(row.source)}: ${esc(value(row.left, row.feature))} · ${esc(row.target)}: ${esc(value(row.right, row.feature))}</small></td><td><label class="is-sr-label" for="choice-${row.id}">${TH("sync.review.useValueFrom")}</label><select id="choice-${row.id}" data-choice="${row.id}" ${locked ? "disabled" : ""}>${row.left?._cw_status_mapping ? `<option value="" ${!row.winner ? "selected" : ""}>${TH("sync.review.leaveUnchanged")}</option>` : ""}${[row.source, row.target].map(p => `<option value="${esc(p)}" ${p === row.winner ? "selected" : ""}>${TH("sync.review.useProvider", {provider: p})}</option>`).join("")}</select></td></tr>`;
-        return `<tr><td><input type="checkbox" data-select="${row.id}" aria-label="${TH("sync.review.selectItem", {title: title(row.item)})}" ${row.selected ? "checked" : ""} ${locked || !row.selectable ? "disabled" : ""}></td><td><strong>${esc(title(row.item))}</strong><small>${esc(row.item.type || "")} ${esc(row.item.year || "")} · ${esc(row.key)}</small>${reasonDetailsHTML(row)}</td><td>${esc(row.feature)}</td><td><span class="is-badge ${esc(row.result)}">${row.reason_origin === "previous_attempt" ? T("sync.review.previousFailure") : labels[row.result] || esc(row.result)}</span><span class="is-destination">${esc(endpoint(row.provider, row.instance))}</span>${row.destination_label ? `<small>${esc(row.destination_label)}</small>` : ""}<small>${esc(value(row.before, row.feature))} → ${row.operation === "remove" ? T("sync.review.removed") : row.operation === "tag_dropped" ? T("sync.review.status.dropped") : row.operation === "rewatch_reset" ? T("sync.review.unwatchedReset") : row.operation === "hide_continue_watching" ? T("sync.review.hiddenContinue") :esc(value(row.item, row.feature))}</small></td><td>${!session?.tracker_import && ["add", "update"].includes(row.operation) && row.feature !== "playlists" && !row.item?._cw_status_mapping ? `<button class="is-btn is-small" data-map="${row.id}" ${locked ? "disabled" : ""}>${TH("sync.review.mapping")}</button>` : "—"}</td></tr>`;
+        return `<tr><td><input type="checkbox" data-select="${row.id}" aria-label="${TH("sync.review.selectItem", {title: title(row.item)})}" ${row.selected ? "checked" : ""} ${locked || !row.selectable ? "disabled" : ""}></td><td><strong>${esc(title(row.item))}</strong><small>${esc(row.item.type || "")} ${esc(row.item.year || "")} · ${esc(row.key)}</small>${reasonDetailsHTML(row)}</td><td>${esc(row.feature)}</td><td><span class="is-badge ${esc(row.result)}">${row.reason_origin === "previous_attempt" ? T("sync.review.previousFailure") : labels[row.result] || esc(row.result)}</span><span class="is-destination">${esc(endpoint(row.provider, row.instance))}</span>${row.destination_label ? `<small>${esc(row.destination_label)}</small>` : ""}<small>${esc(value(row.before, row.feature))} → ${row.operation === "remove" ? T("sync.review.removed") : row.operation === "tag_dropped" ? T("sync.review.status.dropped") : row.operation === "rewatch_reset" ? T("sync.review.unwatchedReset") : row.operation === "hide_continue_watching" ? T("sync.review.hiddenContinue") :esc(value(row.item, row.feature))}</small></td><td>${!session?.tracker_import && ["add", "update"].includes(row.operation) && row.feature !== "playlists" && !row.item?._cw_status_mapping ? `<button class="is-btn is-small" data-map="${row.id}" ${locked ? "disabled" : ""}>${TH("sync.review.mapping")}</button>` : row.feature === "playlists" && row.operation === "add" && exclusionEntry(row.item) ? `<button class="is-btn is-small" data-exclude="${row.id}" title="${TH("sync.review.excludeHint", {title: title(row.item)})}" ${locked || excluding.has(row.id) ? "disabled" : ""}>${TH("sync.review.exclude")}</button>` : "—"}</td></tr>`;
       }).join("") || `<tr><td colspan="5"><div class="is-empty"><span class="material-symbols-rounded" aria-hidden="true">${pending() ? "sync" : failedPlan ? "warning" : "done_all"}</span><strong>${pending() ? T("sync.review.readingProviders") : failedPlan ? (count || session?.counts?.conflicts ? T("sync.review.noPartialMatch") : T("sync.review.noPartial")) : count || session?.counts?.conflicts ? T("sync.review.noItemsMatch") : T("sync.review.noChanges")}</strong><p>${pending() ? T("sync.review.rulesChecked") : T("sync.review.refreshAfter")}</p></div></td></tr>`}</tbody></table></div>
       <div class="is-pagination"><button class="is-btn is-small" data-action="first" ${pageLoading || page === 0 ? "disabled" : ""}>${TH("sync.review.first")}</button><button class="is-btn is-small" aria-label="${TH("sync.review.previousPage")}" data-action="prev" ${pageLoading || page === 0 ? "disabled" : ""}><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span><span>${TH("sync.review.previous")}</span></button><label>${TH("sync.review.page")} <input data-page type="number" min="1" max="${pages}" value="${page + 1}" aria-label="${TH("sync.review.pageNumber")}" ${pageLoading ? "disabled" : ""}> ${TH("sync.review.ofPages", {pages})}</label><button class="is-btn is-small" aria-label="${TH("sync.review.nextPage")}" data-action="next" ${pageLoading || page + 1 >= pages ? "disabled" : ""}><span>${TH("sync.review.next")}</span><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button><button class="is-btn is-small" data-action="last" ${pageLoading || page + 1 >= pages ? "disabled" : ""}>${TH("sync.review.last")}</button></div>
       <footer class="is-footer"><div><strong>${done ? T("sync.review.opFinished") : failedPlan ? T("sync.review.incompletePlan") : dryRun ? T("sync.review.dryRunOn") : TH("sync.review.changesSelected", {count: selectedCount})}</strong><small>${done ? T("sync.review.resultsInEvents") : failedPlan ? T("sync.review.applyNeedsComplete") : dryRun ? T("sync.review.dryRunHint") : session?.tracker_import ? T("sync.review.importOnly") : T("sync.review.mappingsSaved")}</small></div><div class="is-footer-actions">${closeButtonHTML()}${done ? `<a class="is-btn is-primary" href="#${origin()[0]}">${TH("sync.review.backTo", {name: origin()[1]})}</a>` : `<button class="is-btn is-primary" data-action="apply" ${locked || !selectedCount ? "disabled" : ""}><span class="material-symbols-rounded" aria-hidden="true">check</span>${TH("sync.review.applySelected", {count: selectedCount})}</button>`}</div></footer>
@@ -477,6 +479,29 @@
       });
     } catch (error) { mappingWorkspace = null; showError(error); }
   }
+  function exclusionEntry(item) {
+    const type = String(item?.type || "").toLowerCase();
+    const part = ["season", "episode"].includes(type);
+    const ids = part ? item?.show_ids : item?.ids;
+    if (!ids || !(ids.tmdb || ids.imdb)) return null;
+    return { type: part ? "show" : type, ids: { tmdb: ids.tmdb, imdb: ids.imdb }, title: part ? item.series_title || "" : item.title || "", year: part ? null : item.year };
+  }
+  async function exclude(row) {
+    const entry = row && exclusionEntry(row.item);
+    if (!entry || excluding.has(row.id)) return;
+    excluding.add(row.id);
+    try {
+      await json("/api/playlists/exclusions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [entry] }) });
+      window.cxToast?.(T("sync.review.excludedToast", {title: title(row.item)}));
+      await action("refresh", { reread: false });
+    } catch (error) {
+      const button = host.querySelector(`[data-exclude="${CSS.escape(String(row.id))}"]`);
+      if (button) button.disabled = false;
+      showError(error.data?.error === "exclusions_full" ? new Error(T("playlists.exclusions.full", {max: error.data.max})) : error);
+    } finally {
+      excluding.delete(row.id);
+    }
+  }
   host?.addEventListener("change", event => {
     const el = event.target;
     if (el.dataset.download === "scope") downloadScope = el.value;
@@ -511,6 +536,7 @@
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
     if (button.dataset.map) return mapping(pageData.items.find(row => row.id === button.dataset.map));
+    if (button.dataset.exclude) { button.disabled = true; return exclude(pageData.items.find(row => row.id === button.dataset.exclude)); }
     const name = button.dataset.action;
     if (name === "toggle-download") {
       downloadOpen = !downloadOpen;

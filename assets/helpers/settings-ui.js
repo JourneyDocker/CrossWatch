@@ -126,8 +126,6 @@ function cwUiSettingsHubInit() {
     "ui_show_recent_history_widget",
     "ui_show_latest_ratings_widget",
     "ui_show_recent_scrobble_widget",
-    "ui_show_recent_progress_widget",
-    "ui_show_recent_playlists_widget",
     "ui_recent_activity_display",
     "ui_recent_syncs_display",
     "ui_show_quick_add_desktop",
@@ -828,8 +826,9 @@ function cwSchedSettingsHubUpdate() {
   set("hub_sch_mode", T("sync.schedule.hub.mode", { value: modeText }));
 
   const adv = patch.advanced || {};
-  const jobs = Array.isArray(adv.jobs) ? adv.jobs : [];
-  const workflows = Array.isArray(adv.workflows) ? adv.workflows : [];
+  const hasPair = (row) => String(row?.pair_id || "").trim();
+  const jobs = (Array.isArray(adv.jobs) ? adv.jobs : []).filter(hasPair);
+  const workflows = (Array.isArray(adv.workflows) ? adv.workflows : []).filter((w) => Array.isArray(w?.steps) && w.steps.some(hasPair));
   const active = jobs.filter(j => j && j.active !== false).length + workflows.filter(w => w && w.active !== false).length;
   const total = jobs.length + workflows.length;
 
@@ -2130,20 +2129,6 @@ async function loadConfig() {
       _setChecked("ui_show_recent_scrobble_widget", on);
     }
 
-    {
-      const on = (typeof ui.show_recent_progress_widget === "boolean")
-        ? !!ui.show_recent_progress_widget
-        : false;
-      _setChecked("ui_show_recent_progress_widget", on);
-    }
-
-    {
-      const on = (typeof ui.show_recent_playlists_widget === "boolean")
-        ? !!ui.show_recent_playlists_widget
-        : false;
-      _setChecked("ui_show_recent_playlists_widget", on);
-    }
-
     const normalizeDisplay = (value, fallbackLimit) => {
       const raw = String(value || "").trim().toLowerCase();
       const allowed = new Set(["count:3", "count:4", "count:5", "hours:24", "hours:48", "hours:72"]);
@@ -2157,16 +2142,9 @@ async function loadConfig() {
 
     {
       const theme = String(ui.theme || "flat-dark").trim().toLowerCase();
-      let storedTheme = "";
-      try {
-        const raw = localStorage.getItem("cw.ui.theme");
-        if (raw === "flat-light" || raw === "flat-dark" || raw === "original") storedTheme = raw;
-      } catch {}
-      const normalizedTheme = storedTheme || ((theme === "flat-light" || theme === "original") ? theme : "flat-dark");
-      _setSelectValue("ui_theme", normalizedTheme);
+      _setSelectValue("ui_theme", (theme === "flat-light" || theme === "original") ? theme : "flat-dark");
       _setSelectValue("ui_media_card", ui.media_card === "compact" ? "compact" : "full");
       window.CW?.ProfileMediaModal?.setStyle?.(ui.media_card);
-      try { window.CWTheme?.apply?.(normalizedTheme, { persist: true }); } catch {}
     }
 
     {

@@ -946,7 +946,9 @@ __CW_I18N_HEAD__
 <script>
 (() => {
   try {
-    const raw = localStorage.getItem("cw.ui.theme") || "flat-dark";
+    const userTheme = document.documentElement.dataset.cwUserTheme || "";
+    if (userTheme) localStorage.setItem("cw.ui.theme", userTheme);
+    const raw = userTheme || localStorage.getItem("cw.ui.theme") || "flat-dark";
     const theme = raw === "flat-light" ? "flat-light" : raw === "original" ? "original" : "flat-dark";
     if (theme === "original") {
       delete document.documentElement.dataset.cwTheme;
@@ -1321,34 +1323,6 @@ __CW_NAV_PROFILE_MENU__
       </div>
       <div id="recent-scrobble-list" class="cw-history-widget-list cw-widget-scrollbar" aria-live="polite"></div>
     </article>
-
-    <article id="recent-progress-widget" class="cw-dash-widget cw-dash-widget--progress">
-      <div class="cw-dash-widget-head">
-        <div class="cw-dash-title-row">
-          <span class="material-symbols-rounded" aria-hidden="true">timelapse</span>
-          <h3>[[t:dashboard.widgets.recentProgress]]</h3>
-        </div>
-        <div class="cw-dash-head-actions">
-          <span id="recent-progress-count-chip" class="cw-widget-count-chip hidden" aria-live="polite"></span>
-          <button id="recent-progress-refresh" class="cw-dash-ghost" type="button" title="[[t:dashboard.widgets.refreshRecentProgress]]" aria-label="[[t:dashboard.widgets.refreshRecentProgress]]"><span class="material-symbols-rounded" aria-hidden="true">refresh</span></button>
-        </div>
-      </div>
-      <div id="recent-progress-list" class="cw-history-widget-list cw-widget-scrollbar" aria-live="polite"></div>
-    </article>
-
-    <article id="recent-playlists-widget" class="cw-dash-widget cw-dash-widget--playlists">
-      <div class="cw-dash-widget-head">
-        <div class="cw-dash-title-row">
-          <span class="material-symbols-rounded" aria-hidden="true">queue_music</span>
-          <h3>[[t:dashboard.widgets.recentPlaylists]]</h3>
-        </div>
-        <div class="cw-dash-head-actions">
-          <span id="recent-playlists-count-chip" class="cw-widget-count-chip hidden" aria-live="polite"></span>
-          <button id="recent-playlists-refresh" class="cw-dash-ghost" type="button" title="[[t:dashboard.widgets.refreshRecentPlaylists]]" aria-label="[[t:dashboard.widgets.refreshRecentPlaylists]]"><span class="material-symbols-rounded" aria-hidden="true">refresh</span></button>
-        </div>
-      </div>
-      <div id="recent-playlists-list" class="cw-history-widget-list cw-widget-scrollbar" aria-live="polite"></div>
-    </article>
   </section>
 
   <section id="page-snapshots" class="card hidden tab-page cw-themed-page"></section>
@@ -1694,13 +1668,6 @@ __CW_NAV_PROFILE_MENU__
                             </div>
                             <span class="cw-page-settings-switch"><input id="ui_show_latest_ratings_widget" name="ui_show_latest_ratings_widget" type="checkbox" role="switch" checked><span aria-hidden="true"></span></span>
                           </div>
-                          <div class="cw-page-settings-row">
-                            <div class="cw-field-label-row">
-                              <label class="cw-page-settings-label" for="ui_show_recent_progress_widget">[[t:settings.ui.widgets.progress]]</label>
-                              <button type="button" class="cw-field-help material-symbols-rounded" title="[[t:settings.ui.widgets.progressHelp]]" aria-label="[[t:settings.ui.widgets.progressHelpLabel]]">help</button>
-                            </div>
-                            <span class="cw-page-settings-switch"><input id="ui_show_recent_progress_widget" name="ui_show_recent_progress_widget" type="checkbox" role="switch"><span aria-hidden="true"></span></span>
-                          </div>
                         </div>
                         <div class="cw-page-settings-column">
                           <div class="cw-page-settings-row">
@@ -1716,13 +1683,6 @@ __CW_NAV_PROFILE_MENU__
                               <button type="button" class="cw-field-help material-symbols-rounded" title="[[t:settings.ui.widgets.scrobbleHelp]]" aria-label="[[t:settings.ui.widgets.scrobbleHelpLabel]]">help</button>
                             </div>
                             <span class="cw-page-settings-switch"><input id="ui_show_recent_scrobble_widget" name="ui_show_recent_scrobble_widget" type="checkbox" role="switch" checked><span aria-hidden="true"></span></span>
-                          </div>
-                          <div class="cw-page-settings-row">
-                            <div class="cw-field-label-row">
-                              <label class="cw-page-settings-label" for="ui_show_recent_playlists_widget">[[t:settings.ui.widgets.playlists]]</label>
-                              <button type="button" class="cw-field-help material-symbols-rounded" title="[[t:settings.ui.widgets.playlistsHelp]]" aria-label="[[t:settings.ui.widgets.playlistsHelpLabel]]">help</button>
-                            </div>
-                            <span class="cw-page-settings-switch"><input id="ui_show_recent_playlists_widget" name="ui_show_recent_playlists_widget" type="checkbox" role="switch"><span aria-hidden="true"></span></span>
                           </div>
                         </div>
                       </div>
@@ -2623,6 +2583,8 @@ def _seed_media_card_style(html: str, user: dict | None = None) -> str:
 
         prefs = clean_user_preferences(user.get("preferences"))
         clock = f' data-cw-timezone="{html_lib.escape(prefs["timezone"], quote=True)}" data-cw-time-format="{prefs["time_format"]}"'
+        if prefs.get("theme"):
+            clock += f' data-cw-user-theme="{prefs["theme"]}"'
     return html.replace('<html lang="en"', f'<html lang="en" data-cw-media-card="{style}" data-cw-art="{art_version(cfg)}" data-cw-art-ov="{html_lib.escape(chosen, quote=True)}"{clock}', 1)
 
 
@@ -2702,6 +2664,10 @@ def _get_user_page_html(user: dict | None, *, hub: bool, language: str | None = 
     settings_interface = f"""        <section id="settings-interface" class="cw-set-card" data-settings-section="interface" data-cw-autosave hidden>
           <div class="cw-set-head"><div><h2>[[t:profile.settings.display.title]]</h2><p>[[t:profile.settings.display.intro]]</p></div></div>
 {settings_interface_controls}          <div class="cw-set-row">
+            <label class="cw-set-copy" for="profile-pref-theme"><strong>[[t:settings.ui.appearance.theme]]</strong><small>[[t:profile.settings.display.themeHint]]</small></label>
+            <span class="cw-set-inline"><select id="profile-pref-theme" class="cw-set-input"><option value="">[[t:profile.settings.display.themeDefault]]</option><option value="flat-dark">[[t:settings.ui.appearance.flatDark]]</option><option value="flat-light">[[t:settings.ui.appearance.flatLight]]</option><option value="original">[[t:settings.ui.appearance.original]]</option></select></span>
+          </div>
+          <div class="cw-set-row">
             <label class="cw-set-copy" for="profile-media-card"><strong>[[t:settings.ui.appearance.mediaDetails]]</strong><small>[[t:profile.settings.display.mediaDetailsHint]]</small></label>
             <span class="cw-set-inline"><select id="profile-media-card" class="cw-set-input" data-cw-media-card><option value="full">[[t:settings.ui.appearance.mediaCardFull]]</option><option value="compact">[[t:settings.ui.appearance.mediaCardCompact]]</option></select></span>
           </div>
@@ -2878,12 +2844,20 @@ def _get_user_page_html(user: dict | None, *, hub: bool, language: str | None = 
     </article>
     <div class="cw-hub-secondary">
       <article class="cw-hub-section cw-hub-panel">
-        <div class="cw-hub-section-head"><h2><span class="material-symbols-rounded cw-hub-section-icon" aria-hidden="true">bookmark</span>[[t:profile.overview.recentWatchlist]]</h2><a href="{watchlist_href}">[[t:common.actions.viewAll]]<span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a></div>
+        <div class="cw-hub-section-head"><h2><span class="material-symbols-rounded cw-hub-section-icon" aria-hidden="true">bookmark</span><span class="cw-hub-title-full">[[t:profile.overview.recentWatchlist]]</span><span class="cw-hub-title-short">[[t:common.media.watchlist]]</span></h2><a href="{watchlist_href}">[[t:common.actions.viewAll]]<span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a></div>
         <div id="profile-watchlist"></div>
       </article>
-      <article class="cw-hub-section cw-hub-panel">
-        <div class="cw-hub-section-head"><h2><span class="material-symbols-rounded cw-hub-section-icon" aria-hidden="true">layers</span>[[t:profile.overview.recentActivity]]</h2><button id="profile-activity-view-all" type="button">[[t:common.actions.viewAll]]<span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button></div>
-        <div id="profile-activity" class="cw-profile-activity-list"></div>
+      <article id="profile-side-flip" class="cw-hub-section cw-hub-flip" data-face="activity">
+        <div class="cw-hub-flip-turn">
+          <section class="cw-hub-panel cw-hub-flip-face cw-hub-flip-front" aria-label="[[t:profile.overview.recentActivity]]">
+            <div class="cw-hub-section-head"><h2><span class="material-symbols-rounded cw-hub-section-icon" aria-hidden="true">layers</span>[[t:profile.overview.recentActivity]]</h2><span class="cw-hub-section-actions"><button id="profile-activity-view-all" type="button">[[t:common.actions.viewAll]]<span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button><button class="cw-hub-flip-toggle" type="button" data-hub-flip="trending" aria-label="[[t:profile.overview.showTrending]]" title="[[t:profile.overview.showTrending]]" hidden><span class="material-symbols-rounded" aria-hidden="true">flip</span></button></span></div>
+            <div id="profile-activity" class="cw-profile-activity-list"></div>
+          </section>
+          <section class="cw-hub-panel cw-hub-flip-face cw-hub-flip-back" aria-label="[[t:profile.overview.trendingTitle]]" aria-hidden="true" inert>
+            <div class="cw-hub-section-head"><h2><span class="material-symbols-rounded cw-hub-section-icon" aria-hidden="true">trending_up</span>[[t:profile.overview.trendingTitle]]</h2><span class="cw-hub-section-actions"><span class="cw-hub-trend-types" role="group" aria-label="[[t:profile.overview.trendingType]]"><button type="button" data-trend-type="movie" aria-pressed="true">[[t:profile.overview.trendingMovies]]</button><button type="button" data-trend-type="show" aria-pressed="false">[[t:profile.overview.trendingShows]]</button></span><button class="cw-hub-flip-toggle" type="button" data-hub-flip="activity" aria-label="[[t:profile.overview.showActivity]]" title="[[t:profile.overview.showActivity]]"><span class="material-symbols-rounded" aria-hidden="true">flip</span></button></span></div>
+            <div id="profile-trending" class="cw-hub-trending" aria-live="polite"></div>
+          </section>
+        </div>
       </article>
     </div>
   <section id="dashboard-widgets-card" class="cw-dashboard-widgets hidden" aria-label="[[t:dashboard.widgets.label]]">
@@ -2927,34 +2901,6 @@ def _get_user_page_html(user: dict | None, *, hub: bool, language: str | None = 
         </div>
       </div>
       <div id="recent-scrobble-list" class="cw-history-widget-list cw-widget-scrollbar" aria-live="polite"></div>
-    </article>
-
-    <article id="recent-progress-widget" class="cw-dash-widget cw-dash-widget--progress">
-      <div class="cw-dash-widget-head">
-        <div class="cw-dash-title-row">
-          <span class="material-symbols-rounded" aria-hidden="true">timelapse</span>
-          <h3>[[t:dashboard.widgets.recentProgress]]</h3>
-        </div>
-        <div class="cw-dash-head-actions">
-          <span id="recent-progress-count-chip" class="cw-widget-count-chip hidden" aria-live="polite"></span>
-          <button id="recent-progress-refresh" class="cw-dash-ghost" type="button" title="[[t:dashboard.widgets.refreshRecentProgress]]" aria-label="[[t:dashboard.widgets.refreshRecentProgress]]"><span class="material-symbols-rounded" aria-hidden="true">refresh</span></button>
-        </div>
-      </div>
-      <div id="recent-progress-list" class="cw-history-widget-list cw-widget-scrollbar" aria-live="polite"></div>
-    </article>
-
-    <article id="recent-playlists-widget" class="cw-dash-widget cw-dash-widget--playlists">
-      <div class="cw-dash-widget-head">
-        <div class="cw-dash-title-row">
-          <span class="material-symbols-rounded" aria-hidden="true">queue_music</span>
-          <h3>[[t:dashboard.widgets.recentPlaylists]]</h3>
-        </div>
-        <div class="cw-dash-head-actions">
-          <span id="recent-playlists-count-chip" class="cw-widget-count-chip hidden" aria-live="polite"></span>
-          <button id="recent-playlists-refresh" class="cw-dash-ghost" type="button" title="[[t:dashboard.widgets.refreshRecentPlaylists]]" aria-label="[[t:dashboard.widgets.refreshRecentPlaylists]]"><span class="material-symbols-rounded" aria-hidden="true">refresh</span></button>
-        </div>
-      </div>
-      <div id="recent-playlists-list" class="cw-history-widget-list cw-widget-scrollbar" aria-live="polite"></div>
     </article>
   </section>
   </section>
@@ -3197,7 +3143,9 @@ __CW_I18N_HEAD__
 <script>
 (() => {{
   try {{
-    const raw = localStorage.getItem("cw.ui.theme") || "flat-dark";
+    const userTheme = document.documentElement.dataset.cwUserTheme || "";
+    if (userTheme) localStorage.setItem("cw.ui.theme", userTheme);
+    const raw = userTheme || localStorage.getItem("cw.ui.theme") || "flat-dark";
     const theme = raw === "flat-light" ? "flat-light" : raw === "original" ? "original" : "flat-dark";
     if (theme === "original") delete document.documentElement.dataset.cwTheme;
     else document.documentElement.dataset.cwTheme = theme;
