@@ -6,7 +6,7 @@ from __future__ import annotations
 import inspect
 import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor, wait as futures_wait
 from dataclasses import dataclass, field
 from typing import Any, Callable, cast
 
@@ -83,55 +83,73 @@ def _stop_groups(groups: dict[str, Any] | None) -> None:
 
 
 class MultiDispatcher:
-    def __init__(self, dispatchers: list[Dispatcher]) -> None:
+    """Fan one event out to several route dispatchers.
+
+    Each route gets its own single-thread lane: events stay ordered per route,
+    and a slow or hung sink can't starve the others. dispatch() waits for all
+    lanes (optionally up to `timeout` seconds) and returns True if any route
+    accepted the event.
+    """
+
+    def __init__(
+        self,
+        dispatchers: list[Dispatcher],
+        labels: list[str] | None = None,
+        timeout: float | None = None,
+    ) -> None:
         self._dispatchers = list(dispatchers or [])
+        names = list(labels or [])
+        self._labels = [
+            str(names[i]) if i < len(names) and names[i] else f"route-{i}"
+            for i in range(len(self._dispatchers))
+        ]
+        self._timeout = timeout
         self._lock = threading.Lock()
         self._closed = False
-        self._executor = ThreadPoolExecutor(
-            max_workers=max(1, len(self._dispatchers)),
-            thread_name_prefix="cw-route",
-        )
+        self._lanes = [
+            ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"cw-{label}")
+            for label in self._labels
+        ]
 
-    def accepts(self, event: ScrobbleEvent) -> bool:
-        accepted = False
-        for d in self._dispatchers:
-            try:
-                accepted = bool(d.accepts(event)) or accepted
-            except Exception as e:
-                _log(f"Route acceptance check error: {e}", "ERROR")
-        return accepted
+    # -- delivery ---------------------------------------------------------
 
-    def _run_one(self, d: Dispatcher, event: ScrobbleEvent) -> bool:
+    def _run_one(self, d: Dispatcher, label: str, event: ScrobbleEvent) -> bool:
         t0 = time.monotonic()
         try:
             return bool(d.dispatch(event))
         except Exception as e:
-            _log(f"Route dispatcher error: {e}", "ERROR")
+            _log(f"Route {label} dispatcher error: {e}", "ERROR")
             return False
         finally:
-            _log(f"Route dispatch took {time.monotonic() - t0:.2f}s", "DEBUG")
+            _log(f"Route {label} dispatch took {time.monotonic() - t0:.2f}s", "DEBUG")
 
     def dispatch(self, event: ScrobbleEvent) -> bool:
         if not self._dispatchers:
             return False
 
-        futures: list[Future[bool]] = []
+        pending: list[tuple[str, Future[bool]]] = []
         with self._lock:
             if self._closed:
                 return False
-            try:
-                for d in self._dispatchers:
-                    futures.append(self._executor.submit(self._run_one, d, event))
-            except RuntimeError:
-                # Executor was shut down underneath us; deliver nothing further.
-                pass
+            for lane, d, label in zip(self._lanes, self._dispatchers, self._labels):
+                try:
+                    pending.append((label, lane.submit(self._run_one, d, label, event)))
+                except RuntimeError:
+                    _log(f"Route {label} lane is shut down; event dropped", "WARNING")
+        if not pending:
+            return False
+
+        _, late = futures_wait([f for _, f in pending], timeout=self._timeout)
 
         accepted = False
-        for f in futures:
+        for label, f in pending:
+            if f in late:
+                _log(f"Route {label} still running after {self._timeout}s; not waiting for its result", "WARNING")
+                continue
             try:
                 accepted = bool(f.result()) or accepted
             except Exception as e:  # includes CancelledError from close()
-                _log(f"Route dispatcher error: {e}", "ERROR")
+                _log(f"Route {label} dispatcher error: {e}", "ERROR")
         return accepted
 
     def close(self, wait: bool = True) -> None:
@@ -139,50 +157,43 @@ class MultiDispatcher:
             if self._closed:
                 return
             self._closed = True
-        self._executor.shutdown(wait=wait, cancel_futures=True)
+        for lane in self._lanes:  # signal everything first so lanes drain in parallel
+            lane.shutdown(wait=False, cancel_futures=True)
+        if wait:
+            for lane in self._lanes:
+                lane.shutdown(wait=True)
+
+    # -- capability probes ------------------------------------------------
+
+    def _probe(self, d: Dispatcher, name: str, *args: Any, missing: bool, error: bool) -> bool:
+        fn = getattr(d, name, None)
+        if not callable(fn):
+            return missing
+        try:
+            return bool(fn(*args))
+        except Exception as e:
+            _log(f"Route {name} check error: {e}", "ERROR")
+            return error
+
+    def accepts(self, event: ScrobbleEvent) -> bool:
+        # Deliberately no short-circuit: every dispatcher sees the event.
+        results = [self._probe(d, "accepts", event, missing=False, error=False) for d in self._dispatchers]
+        return any(results)
 
     def accepts_user(self, event: ScrobbleEvent) -> bool:
+        # Fail open: no dispatchers, a missing gate, or a gate error all allow the user.
         if not self._dispatchers:
             return True
-        for d in self._dispatchers:
-            try:
-                fn = getattr(d, "accepts_user", None)
-                if fn is None or bool(fn(event)):
-                    return True
-            except Exception as e:
-                _log(f"Route user gate error: {e}", "ERROR")
-                return True
-        return False
+        return any(self._probe(d, "accepts_user", event, missing=True, error=True) for d in self._dispatchers)
 
     def wants_manual_marks(self) -> bool:
-        for d in self._dispatchers:
-            try:
-                fn = getattr(d, "wants_manual_marks", None)
-                if callable(fn) and bool(fn()):
-                    return True
-            except Exception as e:
-                _log(f"Route manual marks check error: {e}", "ERROR")
-        return False
+        return any(self._probe(d, "wants_manual_marks", missing=False, error=False) for d in self._dispatchers)
 
     def needs_user_resolution(self) -> bool:
-        for d in self._dispatchers:
-            try:
-                fn = getattr(d, "needs_user_resolution", None)
-                if callable(fn) and bool(fn()):
-                    return True
-            except Exception as e:
-                _log(f"Route user resolution check error: {e}", "ERROR")
-        return False
+        return any(self._probe(d, "needs_user_resolution", missing=False, error=False) for d in self._dispatchers)
 
     def needs_pkc_support(self) -> bool:
-        for d in self._dispatchers:
-            try:
-                fn = getattr(d, "needs_pkc_support", None)
-                if callable(fn) and bool(fn()):
-                    return True
-            except Exception as e:
-                _log(f"Route PlexKodiConnect support check error: {e}", "ERROR")
-        return False
+        return any(self._probe(d, "needs_pkc_support", missing=False, error=False) for d in self._dispatchers)
 
 
 class _SchedulerEventSink:
@@ -470,7 +481,10 @@ class WatchManager:
                 if not runners:
                     continue
 
-                md = MultiDispatcher([rr.dispatcher for rr in runners])
+                md = MultiDispatcher(
+                    [rr.dispatcher for rr in runners],
+                    labels=[rr.route_id for rr in runners],
+                )
 
                 def group_cfg_provider(p: str = prov, i: str = inst) -> dict[str, Any]:
                     cfg = load_config() or {}
