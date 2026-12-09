@@ -25,7 +25,7 @@ except Exception:
 
 from providers.scrobble._auto_remove_watchlist import remove_across_providers_by_ids as _rm_across
 from providers.scrobble._watched_gate import resolve_stop_action
-from providers.scrobble.routes import scrobble_sink_config
+from providers.scrobble.routes import route_option_enabled, scrobble_sink_config
 
 try:
     from providers.scrobble.scrobble import ScrobbleEvent, ScrobbleSink, mask_account  # type: ignore
@@ -184,6 +184,8 @@ class _Adapter:
 
 class ScrobSink(ScrobbleSink):
     name = "scrob"
+    # Keeps session state while start events are skipped by the route option.
+    honors_skip_start = False
 
     def __init__(self, cfg_provider: Callable[[], dict[str, Any]] | None = None, instance_id: Any = None) -> None:
         self._cfg_provider = cfg_provider
@@ -277,7 +279,8 @@ class ScrobSink(ScrobbleSink):
             item["year"] = year
         return item
 
-    def _resolve_action(self, scope: str, action: str, now: float) -> tuple[str, str, dict[str, Any] | None]:
+    def _resolve_action(self, scope: str, action: str, now: float, *,
+                        allow_unstarted_pause: bool = False) -> tuple[str, str, dict[str, Any] | None]:
         with _STATE_LOCK:
             _prune_sessions(now)
             state = _SESSIONS.get(scope)
@@ -291,9 +294,10 @@ class ScrobSink(ScrobbleSink):
                 _SESSIONS.pop(scope, None)
                 return "stop", _session_id(scope), before
             if action == "pause":
-                if not state.get("started"):
+                if not state.get("started") and not allow_unstarted_pause:
                     _SESSIONS.pop(scope, None)
                     return "stop", _session_id(scope), before
+                state["started"] = True
                 state["paused"] = True
                 return "pause", _session_id(scope), before
             if state.get("paused"):
@@ -336,9 +340,15 @@ class ScrobSink(ScrobbleSink):
         watched_at = self._watched_at(cfg)
         watched = raw_action == "stop" and resolve_stop_action(progress_pct, watched_at) == "stop"
 
+        skip_start = route_option_enabled(cfg, "skip_start")
+        force_pause = route_option_enabled(cfg, "force_pause_below_threshold")
         now = time.time()
         scope = _session_scope(event, self.instance_id)
-        action, session_id, before = self._resolve_action(scope, raw_action, now)
+        action, session_id, before = self._resolve_action(
+            scope, raw_action, now, allow_unstarted_pause=skip_start or force_pause
+        )
+        if skip_start and action in ("start", "progress", "resume"):
+            return {"ok": True, "log_status": "skipped", "reason": "start_skipped_by_option"}
 
         duration_ms = as_int(getattr(event, "duration_ms", None))
         position_ms = as_int(getattr(event, "position_ms", None))

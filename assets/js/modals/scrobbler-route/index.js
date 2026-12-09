@@ -663,9 +663,12 @@ function optionsPanel(r) {
     ? `<label class="scrm-toggle-row ${animeGlobalOn ? "" : "is-disabled"}"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">animation</span><span><strong>${TH("scrobbler.routeModal.animeMapping")}</strong><small>${animeGlobalOn ? T("scrobbler.routeModal.animeMappingHint") : T("scrobbler.routeModal.enableAnimeFirst")}</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-anime-mapping" ${r.options.watch?.anime_mapping ? "checked" : ""} ${animeGlobalOn ? "" : "disabled"}><span class="scrm-switch-track"></span></span></label>`
     : "";
   const anilistHint = r.sink === "anilist" ? anilistMappingHint(animeGlobalOn) : "";
-  const wetrakrOptions = r.sink === "wetrakr"
-    ? `<label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">play_disabled</span><span><strong>Only send pause and stop</strong><small>Skip start events and progress pings; only pause and stop are forwarded to WeTrakr.</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-wetrakr-skip-start" ${r.options?.wetrakr_skip_start ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>
-       <label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">pause_circle</span><span><strong>Pause instead of watched below threshold</strong><small>When a stop is between 80% and the watched threshold, send a pause at 79% to avoid automatic watched marking.</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-wetrakr-force-pause-below-threshold" ${r.options?.wetrakr_force_pause_below_threshold ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>`
+  const pauseInsteadHint = r.sink === "mdblist"
+    ? "When a stop or pause is between 80% and the watched threshold, send it as a pause at 79% to avoid automatic watched marking."
+    : "When a stop is between 80% and the watched threshold, send a pause at 79% to avoid automatic watched marking.";
+  const deliveryOptions = sinks.includes(r.sink)
+    ? `<label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">play_disabled</span><span><strong>Only send pause and stop</strong><small>Skip start events and progress pings; only pause and stop are forwarded to ${esc(label(r.sink))}.</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-skip-start" ${r.options?.skip_start ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>
+       <label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">pause_circle</span><span><strong>Pause instead of watched below threshold</strong><small>${pauseInsteadHint}</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-force-pause-below-threshold" ${r.options?.force_pause_below_threshold ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>`
     : "";
   return `
     <section class="scrm-panel ${activeTab === "options" ? "active" : ""}" data-panel="options">
@@ -689,7 +692,7 @@ function optionsPanel(r) {
       ${unresolvedFallback}
       ${pkcSupport}
       ${manualMarks}
-      ${wetrakrOptions}
+      ${deliveryOptions}
       ${animeMapping}
       ${r.sink === "simkl" ? `<label class="scrm-toggle-row"><span class="scrm-toggle-copy"><span class="material-symbols-rounded">replay</span><span><strong>${TH("scrobbler.routeModal.trackRewatches")}</strong><small>${TH("scrobbler.routeModal.simklRewatchHint")}</small></span></span><span class="scrm-switch"><input type="checkbox" id="scr-simkl-rewatches" ${r.options.watch?.simkl_rewatches === true ? "checked" : ""}><span class="scrm-switch-track"></span></span></label>` : ""}
     </section>
@@ -877,8 +880,8 @@ function collect() {
   if (String(root.querySelector("#scr-sink")?.value || draft.sink || "").toLowerCase() === "simkl") watch.simkl_rewatches = !!root.querySelector("#scr-simkl-rewatches")?.checked;
   const ratingsMode = root.querySelector("#scr-ratings-mode")?.value || "off";
   const sinkValue = String(sinkEl?.value || draft.sink || "").toLowerCase();
-  const wetrakr_skip_start = !!root.querySelector("#scr-wetrakr-skip-start")?.checked;
-  const wetrakr_force_pause_below_threshold = !!root.querySelector("#scr-wetrakr-force-pause-below-threshold")?.checked;
+  const skip_start = !!root.querySelector("#scr-skip-start")?.checked;
+  const force_pause_below_threshold = !!root.querySelector("#scr-force-pause-below-threshold")?.checked;
   const previousDestination = draft?.options?.destination || {};
   const copiesEl = root.querySelector("#scr-update-all-copies");
   const destination = mediaSinks.includes(sinkValue) ? {
@@ -901,7 +904,7 @@ function collect() {
       scrobble,
       watch,
       ...(destination ? { destination } : {}),
-      ...(sinkValue === "wetrakr" ? { wetrakr_skip_start, wetrakr_force_pause_below_threshold } : {}),
+      ...(sinks.includes(sinkValue) ? { skip_start, force_pause_below_threshold } : {}),
       ratings: provider === "plex" ? {
         mode: ratingsMode,
         targets: [...root.querySelectorAll("[data-rating-target]:checked")].map((x) => x.dataset.ratingTarget),

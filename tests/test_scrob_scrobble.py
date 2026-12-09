@@ -99,6 +99,32 @@ def test_sink_maps_the_session_lifecycle_to_kodi_events(posts: list[dict[str, An
     assert all(p["payload"]["source"] == "crosswatch" for p in posts)
 
 
+def test_skip_start_option_keeps_pause_and_stop(posts: list[dict[str, Any]]):
+    cfg = {**scrob_cfg(), "scrobble": {"watch": {"route_options": {"skip_start": True}}}}
+    s = scrob_sink.ScrobSink(cfg_provider=lambda: cfg)
+
+    assert s.send(event("start", progress=1.0))["reason"] == "start_skipped_by_option"
+    assert s.send(event("start", progress=40.0))["reason"] == "start_skipped_by_option"
+    assert not posts
+
+    s.send(event("pause", progress=45.0))
+    s.send(event("start", progress=46.0))
+    s.send(event("stop", progress=99.0))
+
+    events = [p["payload"].get("event") or p["payload"].get("method") for p in posts]
+    assert events == ["playback_paused", "Player.OnStop"]
+
+
+def test_pause_without_a_start_stays_a_pause_when_skip_start_is_on(posts: list[dict[str, Any]]):
+    cfg = {**scrob_cfg(), "scrobble": {"watch": {"route_options": {"skip_start": True}}}}
+    s = scrob_sink.ScrobSink(cfg_provider=lambda: cfg)
+
+    s.send(event("pause", progress=45.0))
+
+    events = [p["payload"].get("event") or p["payload"].get("method") for p in posts]
+    assert events == ["playback_paused"]
+
+
 def test_sink_flags_a_completed_stop_as_watched(posts: list[dict[str, Any]]):
     s = scrob_sink.ScrobSink(cfg_provider=scrob_cfg)
     s.send(event("start", progress=5.0))

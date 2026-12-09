@@ -116,6 +116,31 @@ def test_start_pause_resume_stop_lifecycle(sink) -> None:
     assert len(session_ids) == 1, "all events in one viewing session share a session id"
 
 
+def test_skip_start_option_forwards_pause_without_starting_the_session(sink) -> None:
+    s, calls = sink
+    cfg = {**CFG, "scrobble": {"watch": {"watched_at": 90, "route_options": {"skip_start": True}}}}
+
+    assert s.send(Event(action="start", progress=5.0), cfg=cfg)["reason"] == "start_skipped_by_option"
+    assert s.send(Event(action="start", progress=15.0), cfg=cfg)["reason"] == "start_skipped_by_option"
+    assert not calls
+
+    s.send(Event(action="pause", progress=20.0), cfg=cfg)
+    assert [_action_of(c) for c in calls] == ["pause"]
+
+    assert s.send(Event(action="start", progress=25.0), cfg=cfg)["reason"] == "start_skipped_by_option"
+    s.send(Event(action="stop", progress=95.0), cfg=cfg)
+    assert [_action_of(c) for c in calls] == ["pause", "stop"]
+
+
+def test_standalone_pause_stays_a_pause_when_skip_start_is_on(sink) -> None:
+    s, calls = sink
+    cfg = {**CFG, "scrobble": {"watch": {"watched_at": 90, "route_options": {"skip_start": True}}}}
+
+    s.send(Event(action="pause", progress=40.0), cfg=cfg)
+
+    assert [_action_of(c) for c in calls] == ["pause"]
+
+
 def test_scrobble_sends_installed_app_version(sink, tmp_path, monkeypatch) -> None:
     from cw_platform import app_version as version_source
 

@@ -23,7 +23,7 @@ from providers.auth import _auth_MOVIEPARADISE as auth
 from providers.scrobble._auto_remove_watchlist import remove_across_providers_by_ids
 from providers.scrobble._play_window import account_lock, note_play, recent_play
 from providers.scrobble._watched_gate import resolve_stop_action, scrobble_watch_policy
-from providers.scrobble.routes import REWATCH_WINDOW_HOURS, progress_step
+from providers.scrobble.routes import REWATCH_WINDOW_HOURS, progress_step, route_option_enabled
 from providers.scrobble.scrobble import ScrobbleEvent, mask_account
 from services.activity import record_scrobble_event
 
@@ -161,6 +161,8 @@ def _problem(response: Any) -> str:
 
 class MovieParadiseSink:
     name = "movieparadise"
+    # Keeps session progress while start events are skipped by the route option.
+    honors_skip_start = False
 
     def __init__(self, cfg_provider: Callable[[], dict[str, Any]] | None = None, instance_id: Any = None) -> None:
         self._cfg_provider = cfg_provider or load_config
@@ -236,6 +238,12 @@ class MovieParadiseSink:
             state.update(scope=scope, tokens=state.get("tokens", set()) | tokens)
             if state.get("completed"):
                 return {"ok": True, "skipped": True, "reason": "session_completed"}
+            # Skipped starts still advance session progress so the stop safeguard
+            # evaluates the real position instead of a stale pause.
+            if event.action == "start" and route_option_enabled(config, "skip_start"):
+                state.update(action="start", progress=progress, sent_at=now)
+                _log("start tracked but not sent by route option skip_start", "DEBUG")
+                return {"ok": True, "skipped": True, "reason": "start_skipped_by_option"}
             requested = event.action
             if requested == "stop":
                 policy = scrobble_watch_policy(self.name)

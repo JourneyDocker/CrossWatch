@@ -10,7 +10,7 @@ import time
 import threading
 import hashlib
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Iterable, Literal, Protocol
 
@@ -19,6 +19,7 @@ from providers.scrobble._log_dedupe import LogDeduplicator
 from providers.scrobble.anime_mapping import maybe_enrich_event_for_sink, sink_name_for_mapping
 from providers.scrobble.media_filters import event_ignore_reason, log_media_filter_drop
 from providers.scrobble.routes import ROUTE_SINGLE_ACCOUNT_PROVIDERS as SINGLE_ACCOUNT_PROVIDERS
+from providers.scrobble.routes import route_option_enabled as route_scrobble_option
 from providers.scrobble.routes import route_profile_accepts, route_profile_signature
 
 try:
@@ -416,6 +417,37 @@ def from_plex_flat_playing(payload: dict[str, Any], defaults: dict[str, Any] | N
         "machineIdentifier": first.get("machineIdentifier") or prog_src.get("machineIdentifier") or defaults.get("server_uuid"),
     }
     return _event_from_meta(meta, payload)
+
+
+def _route_sink_name(cfg: dict[str, Any]) -> str:
+    try:
+        watch = ((cfg.get("scrobble") or {}).get("watch") or {})
+        return str(watch.get("route_sink") or "").strip().lower()
+    except Exception:
+        return ""
+
+
+def _route_watched_at(cfg: dict[str, Any], sink: str) -> float:
+    from providers.scrobble._watched_gate import route_watched_at
+
+    return route_watched_at(cfg, sink)
+
+
+def force_pause_below_event(ev: ScrobbleEvent, cfg: dict[str, Any]) -> ScrobbleEvent:
+    """Turn a stop between 80% and the watched threshold into a pause at 79%.
+
+    Keeps the destination from marking an unfinished session as watched when the
+    route option is enabled.
+    """
+    if ev.action != "stop" or not route_scrobble_option(cfg, "force_pause_below_threshold"):
+        return ev
+    raw = ev.raw if isinstance(ev.raw, dict) else {}
+    if raw.get("_cw_seek") or raw.get("_cw_preserve_stop"):
+        return ev
+    progress = float(ev.progress or 0)
+    if progress < 80 or progress >= _route_watched_at(cfg, _route_sink_name(cfg)):
+        return ev
+    return replace(ev, action="pause", progress=79.0)
 
 
 def plexkodiconnect_support_enabled(cfg: dict[str, Any]) -> bool:
@@ -857,10 +889,24 @@ class Dispatcher:
         queued = False
         for s in self._sinks:
             sk = self._session_key(s, ev)
+            honors_options = bool(getattr(s, "honors_route_options", True))
+            skip_start_applies = honors_options and bool(getattr(s, "honors_skip_start", True))
+            force_pause_applies = honors_options and bool(getattr(s, "honors_force_pause", True))
             with self._dispatch_lock:
                 if identity != self._config_identity:
                     return False
                 if retry_key is not None and (sk != retry_key or sk not in self._pending):
+                    continue
+                if skip_start_applies and ev.action == "start" and route_scrobble_option(cfg, "skip_start"):
+                    if retry_key is not None:
+                        self._pending.pop(sk, None)
+                        self._retry_after.pop(sk, None)
+                    self._throttled_route_log(
+                        f"{id(s)}|skip_start|{ev.account}|{ev.session_key}",
+                        f"route {self._route_label(cfg)}: skipped start "
+                        f"user={mask_account(ev.account)} p={ev.progress} sess={ev.session_key} "
+                        "reason=skip_start_option",
+                    )
                     continue
                 if id(s) in self._inflight:
                     if retry_key is None:
@@ -887,6 +933,7 @@ class Dispatcher:
                 self._inflight.add(id(s))
             delivered = False
             refresh = False
+            send_ev = force_pause_below_event(ev, cfg) if force_pause_applies else ev
             try:
                 log_delivery = bool(getattr(s, "log_delivery", True))
                 try:
@@ -895,9 +942,11 @@ class Dispatcher:
                     def send_event(event):
                         mapped = bool((event.raw or {}).get("_cw_episode_group"))
                         outgoing = event if mapped else maybe_enrich_event_for_sink(event, sink_name_for_mapping(s), cfg)
+                        if force_pause_applies:
+                            outgoing = force_pause_below_event(outgoing, cfg)
                         return self._send_sink(s, outgoing, cfg)
 
-                    result = send_grouped(ev, cfg, send_event)
+                    result = send_grouped(send_ev, cfg, send_event)
                 except Exception as e:
                     result = {"ok": False, "error": str(e), "retryable": True}
                 delivered = True

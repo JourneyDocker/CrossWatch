@@ -187,6 +187,9 @@ class MultiDispatcher:
 
 class _SchedulerEventSink:
     log_delivery = False
+    # Route delivery options (skip_start / force_pause_below_threshold) shape
+    # outbound provider traffic only; the scheduler still sees every event.
+    honors_route_options = False
 
     def __init__(self, route_id: str, route_provider: str, route_provider_instance: str) -> None:
         self._route_id = str(route_id or "").strip()

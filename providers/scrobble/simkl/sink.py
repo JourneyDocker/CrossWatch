@@ -29,7 +29,7 @@ except Exception:
 from providers.scrobble._auto_remove_watchlist import remove_across_providers_by_ids as _rm_across
 from providers.scrobble._watched_gate import resolve_stop_action, scrobble_watch_policy
 from providers.scrobble.simkl import rewatches
-from providers.scrobble.routes import progress_step
+from providers.scrobble.routes import progress_step, route_option_enabled
 try:
     from api.watchlistAPI import remove_across_providers_by_ids as _rm_across_api
 except ImportError:
@@ -507,6 +507,9 @@ def _bodies(ev: Any, p: float) -> list[dict[str, Any]]:
 
 
 class SimklSink(ScrobbleSink):
+    # Keeps session progress while start events are skipped by the route option.
+    honors_skip_start = False
+
     def __init__(self, logger: Any | None = None, cfg_provider: Callable[[], dict[str, Any]] | None = None, instance_id: str | None = None) -> None:
         self._cfg_provider = cfg_provider
         self._instance_id = normalize_instance_id(instance_id)
@@ -708,6 +711,18 @@ class SimklSink(ScrobbleSink):
                 p_send = p_base
             else:
                 p_send = p_sess
+
+        # Skipped starts still advance session progress so the stop safeguard
+        # evaluates the real position instead of a stale pause.
+        if action == "start" and route_option_enabled(cfg, "skip_start"):
+            self._p_sess[(sk, mk)] = p_send
+            if p_send > (p_glob if p_glob >= 0 else -1):
+                self._p_glob[mk] = p_send
+            self._a_sess[(sk, mk)] = "start"
+            if rewatch_mode:
+                self._rewatch_log(ev, cfg, "skip", reason="skip_start", progress=p_send)
+            _log("start tracked but not sent by route option skip_start", "DEBUG")
+            return {"ok": True, "log_status": "skipped", "reason": "start_skipped_by_option"}
 
         thr = _stop_pause_threshold(cfg)
         last_sess = p_sess

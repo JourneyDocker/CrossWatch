@@ -54,6 +54,26 @@ def _declared(sink: str) -> Mapping[str, Any]:
     return {}
 
 
+def route_watched_at(cfg: Mapping[str, Any], sink: str = "") -> float:
+    """Effective watched threshold for a watcher route.
+
+    The route's own Watched threshold wins; when the route leaves it empty the
+    global Watcher default is used. The sink's declared minimum still applies.
+    """
+    try:
+        scrobble = cfg.get("scrobble") or {}
+        route_options = (scrobble.get("watch") or {}).get("route_options") or {}
+        route_policy = route_options.get("scrobble") if isinstance(route_options, Mapping) else None
+        value = route_policy.get("watched_at") if isinstance(route_policy, Mapping) else None
+        if value is None:
+            value = (scrobble.get("trakt") or {}).get("watched_at", 90.0)
+        watched_at = float(value)
+        minimum = float(scrobble_watch_policy(sink)["minimum"]) if sink else 0.0
+        return max(minimum, watched_at)
+    except Exception:
+        return 90.0
+
+
 @lru_cache(maxsize=64)
 def scrobble_watch_policy(sink: str) -> WatchPolicy:
     name = str(sink or "").strip().lower()

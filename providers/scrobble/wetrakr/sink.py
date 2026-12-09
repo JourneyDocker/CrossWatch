@@ -83,6 +83,9 @@ def _body(item: Mapping[str, Any], progress: float) -> dict[str, Any]:
 
 class WeTrakrSink:
     name = "wetrakr"
+    # This sink resolves the route options itself so a skipped start can still
+    # advance its session progress for the suspicious-completion safeguard.
+    honors_route_options = False
 
     def __init__(self, cfg_provider: Callable[[], dict[str, Any]] | None = None, instance_id: Any = None) -> None:
         self._cfg_provider = cfg_provider or load_config
@@ -127,8 +130,8 @@ class WeTrakrSink:
 
         watch_cfg = (config.get("scrobble") or {}).get("watch") or {}
         route_opts = watch_cfg.get("route_options") if isinstance(watch_cfg.get("route_options"), Mapping) else {}
-        skip_start = bool(route_opts.get("wetrakr_skip_start"))
-        force_pause_below = bool(route_opts.get("wetrakr_force_pause_below_threshold"))
+        skip_start = bool(route_opts.get("skip_start"))
+        force_pause_below = bool(route_opts.get("force_pause_below_threshold"))
         seek = bool(event.raw.get("_cw_seek"))
         keep_stop = seek or bool(event.raw.get("_cw_preserve_stop"))
 
@@ -166,7 +169,7 @@ class WeTrakrSink:
             # Skipped starts still record progress so the stop safeguard sees the real position.
             if event.action == "start" and skip_start:
                 state.update(action="start", progress=progress)
-                _log("start tracked but not sent by route option wetrakr_skip_start", "DEBUG")
+                _log("start tracked but not sent by route option skip_start", "DEBUG")
                 return {"ok": True, "skipped": True, "reason": "start_skipped_by_option"}
             action = event.action
             if action == "stop":

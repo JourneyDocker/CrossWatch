@@ -24,8 +24,8 @@ except Exception:
     BASE_LOG = None
 
 from providers.scrobble._auto_remove_watchlist import remove_across_providers_by_ids as _rm_across
-from providers.scrobble._watched_gate import resolve_stop_action, scrobble_watch_policy
-from providers.scrobble.routes import progress_step
+from providers.scrobble._watched_gate import resolve_stop_action, route_watched_at, scrobble_watch_policy
+from providers.scrobble.routes import progress_step, route_option_enabled
 try:
     from providers.scrobble.scrobble import ScrobbleSink, ScrobbleEvent, mask_account as _mask_account  # type: ignore
 except ImportError:
@@ -47,10 +47,6 @@ except ImportError:
 MDBLIST_API = "https://api.mdblist.com"
 APP_AGENT = http_user_agent("Watcher", override_env="CW_MDBLIST_UA")
 _AR_TTL = 60
-
-# MDBList's pause endpoint marks the item watched when progress is at or above
-# this value, so pauses at that line are sent one point below to stay resumable.
-_PAUSE_WATCHED_AT = 80
 
 _RESOLVE_TTL_S = 30 * 86400
 _RESOLVE_NEG_TTL_S = 6 * 3600
@@ -142,17 +138,6 @@ def _complete_at(cfg: dict[str, Any]) -> int:
         return int((s.get("trakt") or {}).get("complete_at", 0))
     except Exception:
         return 0
-
-
-def _watched_at(cfg: dict[str, Any]) -> float:
-    try:
-        s = cfg.get("scrobble") or {}
-        src = (s.get("mdblist") or {}).get("watched_at")
-        if src is None:
-            src = (s.get("trakt") or {}).get("watched_at", 90.0)
-        return float(src)
-    except Exception:
-        return 90.0
 
 
 def _regress_tolerance_percent(cfg: dict[str, Any]) -> int:
@@ -479,6 +464,10 @@ def _body_ids_desc(b: dict[str, Any]) -> str:
 
 
 class MDBListSink(ScrobbleSink):
+    # MDBList resolves both route options itself: start progress must stay
+    # tracked, and pauses at >= 80% can also mark the item watched.
+    honors_route_options = False
+
     def __init__(self, cfg_provider: Callable[[], dict[str, Any]] | None = None, instance_id: str | None = None) -> None:
         self._cfg_provider = cfg_provider
         self._instance_id = normalize_instance_id(instance_id)
@@ -688,9 +677,22 @@ class MDBListSink(ScrobbleSink):
             else:
                 p_send = p_sess
 
+        skip_start = route_option_enabled(cfg, "skip_start")
+        force_pause_below = route_option_enabled(cfg, "force_pause_below_threshold")
+        # Skipped starts still advance session progress so the stop safeguard
+        # evaluates the real position instead of a stale pause.
+        if action == "start" and skip_start:
+            self._p_sess[(sk, mk)] = p_send
+            if p_send > (p_glob if p_glob >= 0 else -1):
+                self._p_glob[mk] = p_send
+            self._a_sess[(sk, mk)] = "start"
+            _log("start tracked but not sent by route option skip_start", "DEBUG")
+            return {"ok": True, "log_status": "skipped", "reason": "start_skipped_by_option"}
+
         thr = _stop_pause_threshold(cfg)
         last_sess = p_sess
-        watched_at = max(scrobble_watch_policy("mdblist")["minimum"], _watched_at(cfg))
+        watched_at = route_watched_at(cfg, "mdblist")
+        route_watched = watched_at
         suppress_at = float(_watch_suppress_start_at(cfg))
 
         if action == "start" and p_send >= suppress_at:
@@ -726,15 +728,16 @@ class MDBListSink(ScrobbleSink):
             if last_act == "start":
                 p_payload = bucket
 
-        # MDBList marks the item watched when a pause arrives at >= 80%, so send
-        # pauses at that line or above at 79% to keep the session resumable.
-        if action == "pause" and p_payload >= _PAUSE_WATCHED_AT:
+        keep_stop = force_seek or preserve_stop
+        if (force_pause_below and action != "start" and not (action_in == "stop" and keep_stop)
+                and 80 <= p_payload < route_watched):
             _log(
-                f"Clamp pause {p_payload}% → {_PAUSE_WATCHED_AT - 1}% "
-                f"(MDBList marks watched at >= {_PAUSE_WATCHED_AT}%)",
+                f"Clamp {'stop' if action_in == 'stop' else 'pause'} {p_payload}% → 79% "
+                f"(MDBList marks watched from 80% to {route_watched:.0f}%)",
                 "DEBUG",
             )
-            p_payload = _PAUSE_WATCHED_AT - 1
+            action = "pause"
+            p_payload = 79
 
         self._p_sess[(sk, mk)] = p_send
         if p_send > (p_glob if p_glob >= 0 else -1):

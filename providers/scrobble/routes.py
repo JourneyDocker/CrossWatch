@@ -54,7 +54,17 @@ ROUTE_POLL_KEYS = ("poll_seconds", "idle_poll_seconds")
 ROUTE_POLL_PROVIDERS = {"emby", "jellyfin", "kodi", "scrob", "silo"}
 ROUTE_WATCH_BOOLEAN_KEYS = {"unresolved_user_fallback", "anime_mapping", "simkl_rewatches", "plexkodiconnect_support", "manual_marks"}
 ROUTE_WATCH_STRICT_BOOLEAN_KEYS = {"simkl_rewatches", "plexkodiconnect_support"}
-ROUTE_WETRAKR_BOOLEAN_KEYS = ("wetrakr_skip_start", "wetrakr_force_pause_below_threshold")
+# Generic scrobble delivery options shared by every destination sink.
+ROUTE_SCROBBLE_ROUTE_BOOLEAN_KEYS = ("skip_start", "force_pause_below_threshold")
+
+
+def route_option_enabled(cfg: Any, key: str) -> bool:
+    try:
+        watch = ((cfg.get("scrobble") or {}).get("watch") or {}) if isinstance(cfg, dict) else {}
+        options = watch.get("route_options")
+        return bool(isinstance(options, dict) and options.get(key) is True)
+    except Exception:
+        return False
 
 
 def same_scrobble_endpoint(provider: Any, provider_instance: Any, sink: Any, sink_instance: Any) -> bool:
@@ -266,7 +276,7 @@ def normalize_route_options(options: Any) -> dict[str, Any]:
             destination["update_all_copies"] = destination_raw.get("update_all_copies") is not False
         out["destination"] = destination
 
-    for key in ROUTE_WETRAKR_BOOLEAN_KEYS:
+    for key in ROUTE_SCROBBLE_ROUTE_BOOLEAN_KEYS:
         if key in raw:
             out[key] = raw.get(key) is True
     return out
@@ -310,9 +320,6 @@ def normalize_route(route: dict[str, Any], fallback_id: str) -> dict[str, Any]:
             options["watch"].pop(key, None)
     if sink not in ROUTE_MEDIA_SINKS:
         options.pop("destination", None)
-    if sink != "wetrakr":
-        for key in ROUTE_WETRAKR_BOOLEAN_KEYS:
-            options.pop(key, None)
     profile_id = normalize_user_profile_id(r.get("profile_id") or r.get("profileId"))
 
     out = {

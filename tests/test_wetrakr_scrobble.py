@@ -365,7 +365,7 @@ def test_playback_service_bulk_and_active_protection(live, monkeypatch):
 
 @pytest.mark.parametrize("action,expect_http", [("start", False), ("pause", True), ("stop", True)])
 def test_wetrakr_skip_start_blocks_start_only(live, action, expect_http):
-    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"wetrakr_skip_start": True}}}}
+    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"skip_start": True}}}}
     progress = 95 if action == "stop" else 30
     ev = event(action=action, progress=progress)
     before_calls = len([c for c in live.server.calls if c[0] == "POST"])
@@ -389,7 +389,7 @@ def test_wetrakr_skip_start_blocks_start_only(live, action, expect_http):
 ])
 def test_wetrakr_force_pause_below_threshold_caps_at_79(live, watched_at, progress, expect_pause_at_79, expect_path):
     cfg = {**live.view, "scrobble": {"trakt": {"watched_at": watched_at},
-                                     "watch": {"route_options": {"wetrakr_force_pause_below_threshold": True}}}}
+                                     "watch": {"route_options": {"force_pause_below_threshold": True}}}}
     result = live.sink.send(event(action="stop", progress=progress), cfg)
     assert result["ok"]
     path, body = posts(live)[-1]
@@ -403,8 +403,8 @@ def test_wetrakr_force_pause_below_threshold_caps_at_79(live, watched_at, progre
 
 def test_wetrakr_skip_start_and_force_pause_below_threshold_combined(live):
     cfg = {**live.view, "scrobble": {"trakt": {"watched_at": 90},
-                                     "watch": {"route_options": {"wetrakr_skip_start": True,
-                                                                  "wetrakr_force_pause_below_threshold": True}}}}
+                                     "watch": {"route_options": {"skip_start": True,
+                                                                  "force_pause_below_threshold": True}}}}
     skip = live.sink.send(event(action="start", progress=5), cfg)
     assert skip["reason"] == "start_skipped_by_option"
     assert not posts(live), "skip_start must not produce an HTTP request"
@@ -428,7 +428,7 @@ def test_wetrakr_options_default_off_keep_existing_behavior(live):
 
 def test_wetrakr_force_pause_below_threshold_respects_preserve_stop(live):
     cfg = {**live.view, "scrobble": {"trakt": {"watched_at": 90},
-                                     "watch": {"route_options": {"wetrakr_force_pause_below_threshold": True}}}}
+                                     "watch": {"route_options": {"force_pause_below_threshold": True}}}}
     result = live.sink.send(event(action="stop", progress=85, raw={"_cw_preserve_stop": True}), cfg)
     assert result["ok"] and result["action"] == "pause"
     path, body = posts(live)[-1]
@@ -438,7 +438,7 @@ def test_wetrakr_force_pause_below_threshold_respects_preserve_stop(live):
 
 def test_wetrakr_skip_start_blocks_repeated_progress_updates(live):
     """Ongoing progress updates arrive as 'start' actions; skip_start must drop them all."""
-    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"wetrakr_skip_start": True}}}}
+    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"skip_start": True}}}}
     for progress in (5, 12, 28, 47, 63):
         result = live.sink.send(event(action="start", progress=progress), cfg)
         assert result["skipped"] and result["reason"] == "start_skipped_by_option"
@@ -452,7 +452,7 @@ def test_wetrakr_force_pause_below_threshold_does_not_complete_or_remove(live, m
         "trakt": {"watched_at": 90},
         "delete_plex": True,
         "delete_plex_types": ["movies"],
-        "watch": {"route_options": {"wetrakr_force_pause_below_threshold": True}},
+        "watch": {"route_options": {"force_pause_below_threshold": True}},
     }}
     assert live.sink.send(event(action="start", progress=10), cfg)["ok"]
     result = live.sink.send(event(action="stop", progress=85), cfg)
@@ -468,7 +468,7 @@ def test_wetrakr_force_pause_below_threshold_safeguard_path_keeps_progress_below
     force_pause_below must still ensure no /scrobble/pause is ever sent at >= 80%, regardless
     of which branch (force_pause_below initial block, safeguard, or final clamp) produces it."""
     cfg = {**live.view, "scrobble": {"trakt": {"watched_at": 100, "stop_pause_threshold": 85},
-                                     "watch": {"route_options": {"wetrakr_force_pause_below_threshold": True}}}}
+                                     "watch": {"route_options": {"force_pause_below_threshold": True}}}}
     # Start at 68 sets state["progress"]=68, state["action"]="start" — action differs from
     # the upcoming pause so the debounce path will not fire.
     assert live.sink.send(event(action="start", progress=68), cfg)["ok"]
@@ -485,7 +485,7 @@ def test_wetrakr_force_pause_below_threshold_safeguard_path_keeps_progress_below
 
 def test_wetrakr_skip_start_does_not_block_pause_or_stop(live):
     """Genuine pause events must still be forwarded with skip_start on."""
-    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"wetrakr_skip_start": True}}}}
+    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"skip_start": True}}}}
     assert live.sink.send(event(action="start", progress=5), cfg)["skipped"]
     pause_result = live.sink.send(event(action="pause", progress=40), cfg)
     assert pause_result["ok"] and pause_result["action"] == "pause"
@@ -496,12 +496,28 @@ def test_wetrakr_skip_start_does_not_block_pause_or_stop(live):
     assert len(live.server.history) == 1
 
 
+def test_wetrakr_generic_skip_start_option_through_dispatcher(live):
+    """The universal route option must reach WeTrakr's own handler so skipped
+    starts still advance progress instead of being dropped by the dispatcher."""
+    from providers.scrobble.scrobble import Dispatcher
+
+    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"skip_start": True}}}}
+    dispatcher = Dispatcher([live.sink], cfg_provider=lambda: cfg)
+    assert dispatcher.dispatch(event(action="pause", progress=6))
+    for progress in (25, 50, 75, 95):
+        assert dispatcher.dispatch(event(action="start", progress=progress))
+    assert not [path for path, _ in posts(live) if path.endswith("/start")]
+    assert dispatcher.dispatch(event(action="stop", progress=99))
+    assert posts(live)[-1][0] == "/scrobble/stop"
+    assert len(live.server.history) == 1
+
+
 def test_wetrakr_skip_start_tracks_progress_so_final_stop_scrobbles(live):
     """Regression: pause at 6, resume and play through, stop at the end.
     The skipped resume/progress starts must still advance session state,
     otherwise the suspicious-completion safeguard misfires on the stale
     pause progress and downgrades the legitimate final stop to a pause."""
-    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"wetrakr_skip_start": True}}}}
+    cfg = {**live.view, "scrobble": {"watch": {"route_options": {"skip_start": True}}}}
     assert live.sink.send(event(action="pause", progress=6), cfg)["ok"]
     for progress in (6, 25, 50, 75, 95):
         skipped = live.sink.send(event(action="start", progress=progress), cfg)

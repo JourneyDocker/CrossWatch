@@ -115,6 +115,20 @@ def test_stop_below_the_watched_threshold_keeps_the_resume_point(live, progress,
     assert [row["action"] for row in live.archived] == ["start"]
 
 
+def test_skip_start_tracks_progress_so_final_stop_is_not_demoted(live) -> None:
+    cfg = {**CFG, "scrobble": {"trakt": {"watched_at": 90},
+                               "watch": {"route_options": {"skip_start": True}}}}
+
+    assert live.sink.send(event(action="pause", progress=6), cfg)["ok"]
+    for progress in (25, 50, 75, 95):
+        assert live.sink.send(event(action="start", progress=progress), cfg)["reason"] == "start_skipped_by_option"
+    assert [body["action"] for body in bodies(live)] == ["pause"]
+
+    result = live.sink.send(event(action="stop", progress=99), cfg)
+    assert result["ok"] and result["action"] == "stop" and result["completed"] is True
+    assert [body["action"] for body in bodies(live)] == ["pause", "stop"]
+
+
 def test_plain_stop_ends_the_session(live) -> None:
     assert live.sink.send(event(progress=30))["ok"]
     assert live.sink.send(event(action="stop", progress=40))["action"] == "stop"

@@ -108,6 +108,20 @@ def test_unknown_item_stops_after_one_alternate_for_six_hours(api, monkeypatch, 
     assert len(scrobbles(api)) == 4
 
 
+def test_skip_start_tracks_progress_so_final_stop_is_not_demoted(api):
+    cfg = config(False)
+    cfg["scrobble"]["watch"]["route_options"]["skip_start"] = True
+    target = sink.SimklSink()
+
+    target.send(event("pause", 6), cfg)
+    for progress in (25, 50, 75, 95):
+        assert target.send(event("start", progress), cfg)["reason"] == "start_skipped_by_option"
+    assert [url.rsplit("/", 1)[-1] for url, _ in scrobbles(api)] == ["pause"]
+
+    target.send(event("stop", 99), cfg)
+    assert [url.rsplit("/", 1)[-1] for url, _ in scrobbles(api)] == ["pause", "stop"]
+
+
 def test_default_off_has_no_plan_request_or_rewatch_flag(api):
     sink.SimklSink().send(event(), config(False))
     assert len(api["calls"]) == 1
