@@ -745,6 +745,8 @@
       "dateMdy": "Monat zuerst (12/31/2026)",
       "dateYmd": "Jahr zuerst (2026-12-31)",
       "dateTime": "Sprache, Datum & Uhrzeit",
+      "showSeconds": "Sekunden im Hub anzeigen",
+      "showSecondsHint": "Sekunden in Hub-Zeitstempeln anzeigen. Ausschalten, um nur Stunden und Minuten anzuzeigen.",
       "timezoneMatches_one": "{{count}} passende Zeitzone",
       "timezoneMatches_other": "{{count}} passende Zeitzonen",
       "noTimezones": "Keine passenden Zeitzonen. Deine aktuelle Auswahl bleibt.",

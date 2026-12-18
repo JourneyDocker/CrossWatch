@@ -40,6 +40,27 @@ test("pages without the profile view use the clock and zone the server put on th
   assert.equal(api.format(date, options), "18:36");
 });
 
+test("Hub timestamps show seconds by default and hide them when disabled", () => {
+  const api = helper("en-US", null, "en-US");
+  const date = new Date("2026-12-08T18:30:45Z");
+  const options = { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" };
+  api.configure({ timezone: "UTC", time_format: "24h", date_format: "dmy" });
+  const shown = api.html(date, options);
+  assert.equal(shown, '8 Dec 2026, 18:30<span class="cw-time-sec">:45</span>');
+  api.configure({ timezone: "UTC", time_format: "24h", date_format: "dmy", show_seconds: false });
+  assert.equal(api.html(date, options), "8 Dec 2026, 18:30");
+  assert.equal(api.html(date, { hour: "2-digit", minute: "2-digit", second: "2-digit" }), "18:30");
+  assert.equal(api.html(date, { hour: "2-digit", minute: "2-digit" }, { seconds: true }), '18:30<span class="cw-time-sec">:45</span>');
+});
+
+test("pages can seed the seconds preference", () => {
+  const date = new Date("2026-12-08T18:30:45Z");
+  const off = helper("en-US", { cwTimezone: "UTC", cwTimeFormat: "24h", cwShowSeconds: "off" });
+  assert.equal(off.html(date, { hour: "2-digit", minute: "2-digit" }), "18:30");
+  const on = helper("en-US", { cwTimezone: "UTC", cwTimeFormat: "24h", cwShowSeconds: "on" });
+  assert.match(on.html(date, { hour: "2-digit", minute: "2-digit" }), /cw-time-sec/);
+});
+
 test("day and month keys follow the chosen zone across year boundaries", () => {
   const api = helper();
   const epoch = Date.parse("2026-01-01T00:30:00Z") / 1000;
@@ -141,7 +162,7 @@ test("timezone search ignores case and underscores while retaining the saved sel
 });
 
 function preferenceForm({ fail = false } = {}) {
-  const elements = Object.fromEntries(["playing-card", "quick-add", "timezone", "time-format", "date-format"].map((key) => {
+  const elements = Object.fromEntries(["playing-card", "quick-add", "show-seconds", "timezone", "time-format", "date-format"].map((key) => {
     const id = `profile-pref-${key}`;
     return [`#${id}`, { id, checked: true, value: "auto", disabled: false, handlers: {}, addEventListener(event, handler) { this.handlers[event] = handler; } }];
   }));
@@ -226,4 +247,13 @@ test("other preferences still save on change", async () => {
   assert.equal(form.requests[2].preferences.date_format, "dmy");
   assert.equal(form.requests[2].preferences.time_format, "24h");
   assert.equal(form.refreshes, 2);
+});
+
+test("show seconds preference saves and refreshes clocks", async () => {
+  const form = preferenceForm();
+  const seconds = form.elements["#profile-pref-show-seconds"];
+  seconds.checked = false;
+  await seconds.handlers.change();
+  assert.equal(form.requests[0].preferences.show_seconds, false);
+  assert.equal(form.refreshes, 1);
 });

@@ -3,7 +3,7 @@
 /* Copyright (c) 2025-2026 CrossWatch / Cenodude */
 (function () {
   const seeded = window.document?.documentElement?.dataset || {};
-  let preferences = { timezone: seeded.cwTimezone || "auto", time_format: seeded.cwTimeFormat || "auto", date_format: seeded.cwDateFormat || "auto" };
+  let preferences = { timezone: seeded.cwTimezone || "auto", time_format: seeded.cwTimeFormat || "auto", date_format: seeded.cwDateFormat || "auto", show_seconds: seeded.cwShowSeconds !== "off" };
   const dateOrders = { dmy: ["day", "month", "year"], mdy: ["month", "day", "year"], ymd: ["year", "month", "day"] };
   let resolvedZone = "";
   const cache = new Map();
@@ -81,8 +81,12 @@
     return `${values.year}-${values.month}-${values.day}`;
   };
   const escape = (value) => String(value).replace(/[&<>"]/g, (mark) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[mark]));
-  const html = (date, options = {}) => {
-    const parts = formatter({ ...options, second: "2-digit" }).formatToParts(date);
+  const html = (date, options = {}, settings = {}) => {
+    const withSeconds = settings.seconds ?? preferences.show_seconds !== false;
+    const config = { ...options };
+    if (withSeconds) config.second = "2-digit";
+    else delete config.second;
+    const parts = formatter(config).formatToParts(date);
     const at = parts.findIndex((part) => part.type === "second");
     if (at < 0) return escape(parts.map((part) => part.value).join(""));
     const from = parts[at - 1]?.type === "literal" ? at - 1 : at;
@@ -92,7 +96,7 @@
   window.CW = window.CW || {};
   window.CW.ProfileDateTime = {
     html,
-    configure(value) { preferences = value || {}; resolvedZone = ""; cache.clear(); },
+    configure(value) { preferences = { ...(value || {}), show_seconds: value?.show_seconds !== false }; resolvedZone = ""; cache.clear(); },
     timeZone,
     formatter,
     format: (date, options) => formatter(options).format(date),

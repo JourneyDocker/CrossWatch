@@ -745,6 +745,8 @@
       "dateMdy": "月在前（12/31/2026）",
       "dateYmd": "年在前（2026-12-31）",
       "dateTime": "语言、日期与时间",
+      "showSeconds": "在媒体中心显示秒",
+      "showSecondsHint": "在媒体中心的时间戳中包含秒。关闭后仅显示小时和分钟。",
       "timezoneMatches_one": "{{count}} 个符合的时区",
       "timezoneMatches_other": "{{count}} 个符合的时区",
       "noTimezones": "没有符合的时区。会保留你目前的选择。",
