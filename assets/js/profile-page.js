@@ -1467,6 +1467,8 @@
     const quick = $("#profile-pref-quick-add");
     if (card) card.checked = prefs.playing_card !== false;
     if (quick) quick.checked = prefs.quick_add !== false;
+    const seconds = $("#profile-pref-show-seconds");
+    if (seconds) seconds.checked = prefs.show_seconds !== false;
     const zone = $("#profile-pref-timezone");
     if (zone) {
       let names = [];
@@ -6576,7 +6578,7 @@
     function paintItems() {
       const host = q("list");
       if (!host) return;
-      const signature = JSON.stringify([state.items, state.view, coversPerRow() > 2, state.timeline, dated(), state.source, meta().mode, selectable(), whenLabel(), profileDateTime.timeZone(), profile?.preferences?.time_format, profile?.preferences?.date_format]);
+      const signature = JSON.stringify([state.items, state.view, coversPerRow() > 2, state.timeline, dated(), state.source, meta().mode, selectable(), whenLabel(), profileDateTime.timeZone(), profile?.preferences?.time_format, profile?.preferences?.date_format, profile?.preferences?.show_seconds]);
       if (state.items.length && itemsPaint?.signature === signature && itemsPaint.node === host.firstChild) {
         refreshProviderStrips(host);
         syncSelection();
@@ -7709,7 +7711,7 @@
     function paint() {
       const host = q("list");
       if (!host) return;
-      const signature = JSON.stringify([state.items, state.view, sectionsOrder("hub_playback", ["live", "almost", "progress", "forgotten"]), sectionsOff("hub_playback"), state.timeline, state.filters.sort, profileDateTime.timeZone(), profile?.preferences?.time_format, profile?.preferences?.date_format, state.items.length ? "" : emptyMessage()]);
+      const signature = JSON.stringify([state.items, state.view, sectionsOrder("hub_playback", ["live", "almost", "progress", "forgotten"]), sectionsOff("hub_playback"), state.timeline, state.filters.sort, profileDateTime.timeZone(), profile?.preferences?.time_format, profile?.preferences?.date_format, profile?.preferences?.show_seconds, state.items.length ? "" : emptyMessage()]);
       if (playbackPaint?.signature === signature && playbackPaint.node === host.firstChild) { syncSelection(); return; }
       timelineImages.release(host);
       const list = state.view === "list";
@@ -10335,7 +10337,7 @@
 
   function wirePreferences() {
     $("#profile-timezone-search")?.addEventListener("input", () => renderTimezoneOptions());
-    const inputs = [$("#profile-pref-playing-card"), $("#profile-pref-quick-add"), $("#profile-pref-timezone"), $("#profile-pref-time-format"), $("#profile-pref-date-format"), $("#profile-pref-week-start"), $("#profile-media-card"), $("#profile-pref-theme"), $("#profile-pref-start-page"), ...WIDGET_DISPLAY_PREFS.map(([id]) => $(`#${id}`))].filter(Boolean);
+    const inputs = [$("#profile-pref-playing-card"), $("#profile-pref-quick-add"), $("#profile-pref-show-seconds"), $("#profile-pref-timezone"), $("#profile-pref-time-format"), $("#profile-pref-date-format"), $("#profile-pref-week-start"), $("#profile-media-card"), $("#profile-pref-theme"), $("#profile-pref-start-page"), ...WIDGET_DISPLAY_PREFS.map(([id]) => $(`#${id}`))].filter(Boolean);
     for (const input of inputs) {
       const isTimezone = input.id === "profile-pref-timezone";
       input.addEventListener(isTimezone ? "blur" : "change", async () => {
@@ -10351,6 +10353,7 @@
               preferences: {
                 playing_card: $("#profile-pref-playing-card")?.checked ?? profile?.preferences?.playing_card ?? true,
                 quick_add: $("#profile-pref-quick-add")?.checked ?? profile?.preferences?.quick_add ?? true,
+                show_seconds: $("#profile-pref-show-seconds")?.checked ?? profile?.preferences?.show_seconds ?? true,
                 timezone: $("#profile-pref-timezone")?.value || "auto",
                 time_format: $("#profile-pref-time-format")?.value || "auto",
                 date_format: $("#profile-pref-date-format")?.value || profile?.preferences?.date_format || "auto",
@@ -10364,7 +10367,7 @@
           });
           renderProfile(data);
           toast(T("profile.settings.saved"));
-          if (["profile-pref-timezone", "profile-pref-time-format", "profile-pref-date-format"].includes(input.id)) refreshTimeDisplays();
+          if (["profile-pref-timezone", "profile-pref-time-format", "profile-pref-date-format", "profile-pref-show-seconds"].includes(input.id)) refreshTimeDisplays();
           if (input.id === "profile-pref-theme") {
             if (input.value) {
               document.documentElement.dataset.cwUserTheme = input.value;

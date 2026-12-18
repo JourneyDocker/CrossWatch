@@ -3321,9 +3321,9 @@ def api_profile_update(request: Request, payload: dict[str, Any] = Body(default_
             incoming = (payload or {}).get("preferences")
             merged = dict(current)
             if isinstance(incoming, dict):
-                for key in ("playing_card", "quick_add", "timezone", "time_format", "date_format", "week_start", "media_card", "language", "theme", "start_page", *WIDGET_DISPLAY_KEYS):
+                for key in ("playing_card", "quick_add", "show_seconds", "timezone", "time_format", "date_format", "week_start", "media_card", "language", "theme", "start_page", *WIDGET_DISPLAY_KEYS):
                     if key in incoming:
-                        merged[key] = bool(incoming[key]) if key in {"playing_card", "quick_add"} else incoming[key]
+                        merged[key] = bool(incoming[key]) if key in {"playing_card", "quick_add", "show_seconds"} else incoming[key]
                 if "layout" in incoming:
                     merged["layout"] = merge_layout(current.get("layout"), incoming["layout"])
             raw["preferences"] = clean_user_preferences(merged)

@@ -17,7 +17,7 @@ const fmt = (n) => nf.format(Math.round(Number(n || 0)));
 const DAY = 86400;
 const clock = () => globalThis.window?.CW?.ProfileDateTime;
 const when = (date, options) => clock()?.format?.(date, options) ?? date.toLocaleString(LOC(), options);
-const whenHtml = (date, options) => clock()?.html?.(date, options) ?? esc(when(date, { ...options, second: "2-digit" }));
+const whenHtml = (date, options) => clock()?.html?.(date, options, { seconds: true }) ?? esc(when(date, { ...options, second: "2-digit" }));
 export const zoneOffset = (sec = Date.now() / 1000) => {
   const date = new Date(Math.floor(Number(sec) || 0) * 1000);
   try {

@@ -49,7 +49,7 @@ const TSH = (v) => {
   const n = Number(v || 0);
   if (!n) return "";
   const options = { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" };
-  return window.CW?.ProfileDateTime?.html?.(new Date(n * 1000), options) ?? esc(TS(n));
+  return window.CW?.ProfileDateTime?.html?.(new Date(n * 1000), options, { seconds: true }) ?? esc(TS(n));
 };
 
 const maybeTS = (v) => {
