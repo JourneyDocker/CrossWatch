@@ -2904,7 +2904,7 @@ def _seed_media_card_style(html: str, user: dict | None = None) -> str:
     clock = ""
     if isinstance(user, dict):
         prefs = clean_user_preferences(user.get("preferences"))
-        clock = f' data-cw-timezone="{html_lib.escape(prefs["timezone"], quote=True)}" data-cw-time-format="{prefs["time_format"]}" data-cw-date-format="{prefs["date_format"]}" data-cw-week-start="{prefs["week_start"]}"'
+        clock = f' data-cw-timezone="{html_lib.escape(prefs["timezone"], quote=True)}" data-cw-time-format="{prefs["time_format"]}" data-cw-date-format="{prefs["date_format"]}" data-cw-week-start="{prefs["week_start"]}" data-cw-show-seconds="{"on" if prefs["show_seconds"] else "off"}"'
         if prefs.get("theme"):
             clock += f' data-cw-user-theme="{prefs["theme"]}"'
     return html.replace('<html lang="en"', f'<html lang="en" data-cw-media-card="{style}" data-cw-art="{art_version(cfg)}" data-cw-art-ov="{html_lib.escape(chosen, quote=True)}"{clock}', 1)
@@ -3497,6 +3497,10 @@ def _get_user_page_html(user: dict | None, *, hub: bool, language: str | None = 
             <label class="cw-set-copy" for="profile-pref-week-start"><strong>[[t:profile.settings.weekStart]]</strong><small>[[t:profile.settings.weekStartHint]]</small></label>
             <span class="cw-set-inline"><select id="profile-pref-week-start" class="cw-set-input"><option value="auto">[[t:profile.settings.autoBrowser]]</option><option value="monday">[[t:profile.settings.weekMonday]]</option><option value="sunday">[[t:profile.settings.weekSunday]]</option></select></span>
           </div>
+          <label class="cw-set-row cw-set-toggle">
+            <span class="cw-set-copy"><strong>[[t:profile.settings.showSeconds]]</strong><small>[[t:profile.settings.showSecondsHint]]</small></span>
+            <input id="profile-pref-show-seconds" type="checkbox" checked role="switch"><span class="cw-set-switch" aria-hidden="true"></span>
+          </label>
         </section>
         <section id="settings-security" class="cw-set-card" data-settings-section="security" hidden>
           <div class="cw-set-head"><div><h2>[[t:profile.account.sections.security]]</h2><p>[[t:profile.security.intro]]</p></div></div>

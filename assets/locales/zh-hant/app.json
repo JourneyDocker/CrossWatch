@@ -797,6 +797,8 @@
       "weekMonday": "星期一",
       "weekSunday": "星期日",
       "dateTime": "語言、日期與時間",
+      "showSeconds": "在媒體中心顯示秒",
+      "showSecondsHint": "在媒體中心的時間戳記中包含秒。關閉後僅顯示小時和分鐘。",
       "timezoneMatches_one": "{{count}} 個符合的時區",
       "timezoneMatches_other": "{{count}} 個符合的時區",
       "noTimezones": "沒有符合的時區。會保留你目前的選擇。",

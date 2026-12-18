@@ -797,6 +797,8 @@
       "weekMonday": "Montag",
       "weekSunday": "Sonntag",
       "dateTime": "Sprache, Datum & Uhrzeit",
+      "showSeconds": "Sekunden im Hub anzeigen",
+      "showSecondsHint": "Sekunden in Hub-Zeitstempeln anzeigen. Ausschalten, um nur Stunden und Minuten anzuzeigen.",
       "timezoneMatches_one": "{{count}} passende Zeitzone",
       "timezoneMatches_other": "{{count}} passende Zeitzonen",
       "noTimezones": "Keine passenden Zeitzonen. Deine aktuelle Auswahl bleibt.",

@@ -797,6 +797,8 @@
       "weekMonday": "Maandag",
       "weekSunday": "Zondag",
       "dateTime": "Taal, datum en tijd",
+      "showSeconds": "Seconden in Hub tonen",
+      "showSecondsHint": "Seconden in Hub-tijdstempels opnemen. Schakel uit om alleen uren en minuten te tonen.",
       "timezoneMatches_one": "{{count}} overeenkomende tijdzone",
       "timezoneMatches_other": "{{count}} overeenkomende tijdzones",
       "noTimezones": "Geen overeenkomende tijdzones. Je huidige keuze blijft behouden.",
