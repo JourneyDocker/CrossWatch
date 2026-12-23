@@ -815,6 +815,7 @@ def _canonical_item_key(provider: str, feature: Feature, orig_key: str, item: Ma
         "TMDB": ["tmdb"],
         "MDBLIST": ["mdblist"],
         "WETRAKR": ["wetrakr"],
+        "WATCHLO": ["watchlo"],
         "PLEX": ["plex", "guid"],
         "JELLYFIN": ["jellyfin"],
         "EMBY": ["emby"],

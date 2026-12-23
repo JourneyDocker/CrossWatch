@@ -41,6 +41,7 @@ from .adapters.trakt import TraktPlaybackAdapter
 from .adapters.wetrakr import WeTrakrPlaybackAdapter
 from .adapters.movieparadise import MovieParadisePlaybackAdapter
 from .adapters.bingebase import BingeBasePlaybackAdapter
+from .adapters.watchlo import WatchloPlaybackAdapter
 from .models import PlaybackActionResult, PlaybackCapabilities, PlaybackListResult, clean_mapping, utc_now_iso
 
 
@@ -49,7 +50,7 @@ CACHE_TTL_SECONDS = 300.0
 SNAPSHOT_RETENTION_SECONDS = 24 * 60 * 60
 MAX_WORKERS = 6
 FIRST_RESPONSE_SECONDS = 2.5
-PHASE1_PROVIDERS = ("crosswatch", "trakt", "simkl", "mdblist", "publicmetadb", "wetrakr", "movieparadise", "bingebase", "punchplay", "flicklist", "plex", "emby", "jellyfin", "nuvio", "kodi", "stremio", "floppy", "scrob", "silo", "tofa")
+PHASE1_PROVIDERS = ("crosswatch", "trakt", "simkl", "mdblist", "publicmetadb", "wetrakr", "movieparadise", "bingebase", "watchlo", "punchplay", "flicklist", "plex", "emby", "jellyfin", "nuvio", "kodi", "stremio", "floppy", "scrob", "silo", "tofa")
 SORT_VALUES = {"last_updated", "progress_high", "progress_low", "remaining_time", "rating_high", "title", "provider"}
 LIVE_MEDIA_PROVIDERS = {"plex", "emby", "jellyfin", "kodi"}
 LIVE_ACTIVE_STATES = {"playing", "paused", "buffering"}
@@ -57,7 +58,7 @@ LIVE_MAX_AGE_SECONDS = 10 * 60
 CANONICAL_TMDB_RE = re.compile(r"^tmdb:(\d+)(?:#|$)", re.I)
 EDITABLE_PROGRESS_MIN_PERCENT = 2.0
 EDITABLE_PROGRESS_DEFAULT_MAX_EXCLUSIVE = 100.0
-GROUP_ID_KEYS = ("tmdb", "imdb", "tvdb", "trakt", "simkl", "mdblist", "wetrakr")
+GROUP_ID_KEYS = ("tmdb", "imdb", "tvdb", "trakt", "simkl", "mdblist", "wetrakr", "watchlo")
 
 
 def _parse_iso(value: Any) -> datetime | None:
@@ -917,6 +918,7 @@ def _instance_label(cfg: Mapping[str, Any], provider: str, instance_id: str) -> 
         "wetrakr": "WeTrakr",
         "movieparadise": "Movie Paradise",
         "bingebase": "BingeBase",
+        "watchlo": "Watchlo",
         "plex": "Plex",
         "emby": "Emby",
         "jellyfin": "Jellyfin",
@@ -979,6 +981,7 @@ def _profile_has_explicit_identity(cfg: Mapping[str, Any], provider: str, instan
         "bingebase": ("access_token", "refresh_token"),
         "mdblist": ("access_token", "api_key", "key"),
         "publicmetadb": ("api_key",),
+        "watchlo": ("api_token",),
         "plex": (
             "account_token",
             "token",
@@ -1064,6 +1067,7 @@ class PlaybackProgressService:
             "wetrakr": WeTrakrPlaybackAdapter(),
             "movieparadise": MovieParadisePlaybackAdapter(),
             "bingebase": BingeBasePlaybackAdapter(),
+            "watchlo": WatchloPlaybackAdapter(),
             "simkl": SimklPlaybackAdapter(),
             "mdblist": MDBListPlaybackAdapter(),
             "publicmetadb": PublicMetaDBPlaybackAdapter(),

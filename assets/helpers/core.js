@@ -51,6 +51,7 @@
     { key: "WETRAKR", paths: [["wetrakr"]], keys: ["access_token"] },
     { key: "PUNCHPLAY", paths: [["punchplay"], ["auth", "punchplay"]], keys: ["access_token"] },
     { key: "MOVIEPARADISE", paths: [["movieparadise"], ["auth", "movieparadise"]], keys: ["access_token"] },
+    { key: "WATCHLO", paths: [["watchlo"], ["auth", "watchlo"]], keys: ["api_token"] },
     { key: "BINGEBASE", paths: [["bingebase"], ["auth", "bingebase"]], keys: ["access_token"] },
     { key: "FLICKLIST", paths: [["flicklist"], ["auth", "flicklist"]], keys: ["api_key", "access_token", "token"] },
     { key: "NUVIO", paths: [["nuvio"], ["auth", "nuvio"]], keys: ["access_token", "refresh_token"] },
@@ -738,6 +739,10 @@
       if (info.vip || info.plan === "pro") tips.push(T("dashboard.status.plan", { plan: "PRO" }));
       else if (info.plan === "free") tips.push(T("dashboard.status.plan", { plan: T("dashboard.status.planFree") }));
       tips.push(...(META.dailyQuotaDetails?.(info) || []));
+    }
+    if (providerKey === "WATCHLO" && info && typeof info === "object") {
+      if (info.username) tips.push(T("dashboard.status.account", { name: info.username }));
+      if (info.write_access === false) tips.push(T("dashboard.status.plan", { plan: T("dashboard.status.readOnly") }));
     }
     if (providerKey === "TRAKT" && info && typeof info === "object") {
       const limits = info.limits || {};

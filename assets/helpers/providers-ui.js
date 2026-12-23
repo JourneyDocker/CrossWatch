@@ -52,7 +52,7 @@
 
   const AUTH_GROUPS = Object.freeze([
     { id: "sec-auth-media", title: T("connections.groups.mediaServers"), keys: ["PLEX", "JELLYFIN", "EMBY", "SILO", "TOFA"] },
-    { id: "sec-auth-trackers", title: T("connections.groups.trackers"), keys: ["CROSSWATCH", "TRAKT", "SIMKL", "TMDB", "MDBLIST", "PUBLICMETADB", "ANILIST", "MYANIMELIST", "KITSU", "WETRAKR", "PUNCHPLAY", "BINGEBASE", "FLICKLIST", "MOVIEPARADISE", "FLOPPY", "SCROB"] },
+    { id: "sec-auth-trackers", title: T("connections.groups.trackers"), keys: ["CROSSWATCH", "TRAKT", "SIMKL", "TMDB", "MDBLIST", "PUBLICMETADB", "ANILIST", "MYANIMELIST", "KITSU", "WETRAKR", "PUNCHPLAY", "BINGEBASE", "FLICKLIST", "MOVIEPARADISE", "WATCHLO", "FLOPPY", "SCROB"] },
     { id: "sec-auth-clients", title: T("connections.groups.mediaClients"), keys: ["NUVIO", "KODI", "STREMIO"] },
     { id: "sec-auth-others", title: T("connections.groups.others"), keys: ["TAUTULLI", "TRACEARR"] },
   ]);
@@ -335,6 +335,7 @@
     if (p === "wetrakr") return hasConfiguredValue(b.access_token) && !b.reauth_required;
     if (p === "punchplay") return hasConfiguredValue(b.access_token);
     if (p === "movieparadise") return hasConfiguredValue(b.access_token) && b.auth_error !== "reconnect_required";
+    if (p === "watchlo") return hasConfiguredValue(b.api_token) && b.auth_error !== "reconnect_required";
     if (p === "bingebase") return hasConfiguredValue(b.access_token) && b.auth_error !== "reconnect_required";
     if (p === "flicklist") return hasConfiguredValue(b.api_key) || hasConfiguredValue(b.access_token) || hasConfiguredValue(b.token);
     if (p === "floppy") return hasConfiguredValue(b.server_url || b.server) && hasConfiguredValue(b.api_token || b.token);
@@ -985,6 +986,15 @@
       steps: [["1", T("connections.modal.publicmetadb.createApiKey"), T("connections.modal.publicmetadb.generateAKeyInPublicmetadb")], ["2", T("connections.modal.publicmetadb.connectKey"), T("connections.modal.publicmetadb.pasteTheKeyAndConnect")], ["3", T("connections.modal.shared.validateAccess"), T("connections.modal.publicmetadb.crosswatchConfirmsTheKeyWorks")]],
       order: [".grid2", "#publicmetadb_hint", ".publicmetadb-actions"],
       actions: [{ row: ".publicmetadb-actions", status: "#publicmetadb_msg", buttons: "#publicmetadb_save" }]
+    },
+    WATCHLO: {
+      provider: "watchlo", logo: "WATCHLO", help: window.CW.HelpLinks.url("watchlo"), deleteSelector: "#watchlo_disconnect",
+      tabs: { auth: ["lock", T("connections.modal.shared.authentication"), T("connections.modal.watchlo.connectWithAnApiToken")] },
+      copy: { auth: [T("connections.modal.watchlo.watchloAuthentication"), T("connections.modal.watchlo.connectWatchloWithAnApiToken")] },
+      journey: [T("connections.modal.watchlo.connectToWatchlo"), T("connections.modal.watchlo.createATokenInWatchloAndPasteItHere"), "34,199,169", "79,124,255", "WATCHLO"],
+      steps: [["1", T("connections.modal.shared.addApiKey"), T("connections.modal.watchlo.createATokenInWatchloAndPasteItHere")], ["2", T("connections.modal.watchlo.pasteTheTokenAndConnect"), T("connections.modal.watchlo.pasteTheTokenInWatchloSettings")], ["3", T("connections.modal.shared.validateAccess"), T("connections.modal.watchlo.crosswatchConfirmsWatchloAccess")]],
+      order: [".grid2", "#watchlo_hint", ".watchlo-actions"],
+      actions: [{ row: ".watchlo-actions", status: "#watchlo_msg", buttons: "#watchlo_save" }]
     },
     FLOPPY: {
       provider: "floppy", logo: "FLOPPY", help: window.CW.HelpLinks.url("floppy"), deleteSelector: "#floppy_disconnect",

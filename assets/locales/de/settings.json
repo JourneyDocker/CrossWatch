@@ -723,6 +723,7 @@
       "passwordRequired": "Dein {{provider}}-Passwort eingeben",
       "invalidApiKey": "Ungültiger {{provider}}-API-Schlüssel",
       "invalidApiToken": "Ungültiges {{provider}}-API-Token",
+      "invalidTokenPermissions": "{{provider}} token is read only or lacks the permissions this connection needs",
       "invalidCredentials": "Ungültiger {{provider}}-Benutzername oder ungültiges Passwort",
       "totpRequired": "6-stelligen Code aus deiner Authenticator-App eingeben",
       "invalidTotp": "Dieser Zwei-Faktor-Code wurde nicht akzeptiert",
@@ -959,6 +960,16 @@
         "connectKey": "Schlüssel verbinden",
         "pasteTheKeyAndConnect": "Schlüssel einfügen und verbinden",
         "crosswatchConfirmsTheKeyWorks": "CrossWatch bestätigt, dass der Schlüssel funktioniert"
+      },
+      "watchlo": {
+        "watchloAuthentication": "Watchlo Authentication",
+        "connectWatchloWithAnApiToken": "Connect Watchlo with a personal API token.",
+        "connectWithAnApiToken": "Connect with an API token",
+        "connectToWatchlo": "Connect to Watchlo",
+        "createATokenInWatchloAndPasteItHere": "Create a token in Watchlo Settings > API tokens (Full access for syncing and scrobbling), paste it here, and connect. Watchlo shows the token once.",
+        "pasteTheTokenAndConnect": "Paste the token and connect",
+        "pasteTheTokenInWatchloSettings": "Paste the token in the Watchlo connection settings",
+        "crosswatchConfirmsWatchloAccess": "CrossWatch confirms Watchlo access"
       },
       "floppy": {
         "connectYourFloppyServer": "Floppy-Server verbinden",

@@ -70,6 +70,10 @@ def _backend(provider: Any) -> Any:
         from providers.auth import _auth_SCROB as scrob_auth
 
         return scrob_auth
+    if name in {"watchlo", "watchlo_tv"}:
+        from providers.auth import _auth_WATCHLO as watchlo_auth
+
+        return watchlo_auth
     raise NotImplementedError(f"No runtime auth backend for provider: {provider}")
 
 

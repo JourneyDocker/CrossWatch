@@ -28,6 +28,7 @@
     bingebase: "/assets/auth/auth.bingebase.js",
     flicklist: "/assets/auth/auth.flicklist.js",
     movieparadise: "/assets/auth/auth.movieparadise.js",
+    watchlo: "/assets/auth/auth.watchlo.js",
     scrob: "/assets/auth/auth.scrob.js",
   };
 
@@ -57,6 +58,7 @@
     "sec-bingebase": "bingebase",
     "sec-flicklist": "flicklist",
     "sec-movieparadise": "movieparadise",
+    "sec-watchlo": "watchlo",
     "sec-scrob": "scrob",
   };
 

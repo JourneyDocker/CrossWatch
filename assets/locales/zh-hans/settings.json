@@ -723,6 +723,7 @@
       "passwordRequired": "输入你的 {{provider}} 密码",
       "invalidApiKey": "{{provider}} API 密钥无效",
       "invalidApiToken": "{{provider}} API 令牌无效",
+      "invalidTokenPermissions": "{{provider}} token is read only or lacks the permissions this connection needs",
       "invalidCredentials": "{{provider}} 用户名或密码错误",
       "totpRequired": "输入验证器应用程序中的 6 位数验证码",
       "invalidTotp": "该两步验证码未被接受",
@@ -959,6 +960,16 @@
         "connectKey": "连接密钥",
         "pasteTheKeyAndConnect": "粘贴密钥并连接",
         "crosswatchConfirmsTheKeyWorks": "CrossWatch 确认密钥可以使用"
+      },
+      "watchlo": {
+        "watchloAuthentication": "Watchlo Authentication",
+        "connectWatchloWithAnApiToken": "Connect Watchlo with a personal API token.",
+        "connectWithAnApiToken": "Connect with an API token",
+        "connectToWatchlo": "Connect to Watchlo",
+        "createATokenInWatchloAndPasteItHere": "Create a token in Watchlo Settings > API tokens (Full access for syncing and scrobbling), paste it here, and connect. Watchlo shows the token once.",
+        "pasteTheTokenAndConnect": "Paste the token and connect",
+        "pasteTheTokenInWatchloSettings": "Paste the token in the Watchlo connection settings",
+        "crosswatchConfirmsWatchloAccess": "CrossWatch confirms Watchlo access"
       },
       "floppy": {
         "connectYourFloppyServer": "连接你的 Floppy 服务器",

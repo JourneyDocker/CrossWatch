@@ -25,6 +25,7 @@ ID_KEYS: tuple[str, ...] = (
     "jellyfin",
     "mdblist",
     "wetrakr",
+    "watchlo",
     "emby",
     "guid",
     "slug",
@@ -41,6 +42,7 @@ KEY_PRIORITY: tuple[str, ...] = (
     "anidb",
     "simkl",
     "wetrakr",
+    "watchlo",
     "plex",
     "guid",
     "slug",
@@ -56,6 +58,7 @@ _CAPTURE_PROVIDER_TO_IDKEY: dict[str, str] = {
     "EMBY": "emby",
     "ANILIST": "anilist",
     "WETRAKR": "wetrakr",
+    "WATCHLO": "watchlo",
 }
 
 def _capture_prefer_id_key() -> str | None:
@@ -160,6 +163,10 @@ _MINIMAL_ID_FIELDS: tuple[str, ...] = (
     "_flicklist_history_id",
     "_wetrakr_history_id",
     "_wetrakr_watched_at_unknown",
+    "_watchlo_history_id",
+    "_watchlo_playback_id",
+    "_watchlo_list_item_id",
+    "_watchlo_media_id",
     "_movieparadise_media_id",
     "_movieparadise_play_id",
     "_bingebase_id",
@@ -182,7 +189,7 @@ _MINIMAL_ID_FIELDS: tuple[str, ...] = (
 _MINIMAL_NAMES = _MINIMAL_FIELDS + _MINIMAL_ID_FIELDS
 _MINIMAL_RANK = {name: rank for rank, name in enumerate(_MINIMAL_NAMES)}
 _ID_RANK = {name: rank for rank, name in enumerate(ID_KEYS)}
-_NUMERIC_ID_KEYS = frozenset({"tmdb", "tvdb", "trakt", "simkl", "mal", "anilist", "kitsu", "anidb", "plex", "jellyfin", "emby"})
+_NUMERIC_ID_KEYS = frozenset({"tmdb", "tvdb", "trakt", "simkl", "mal", "anilist", "kitsu", "anidb", "plex", "jellyfin", "emby", "watchlo"})
 
 
 def _normalize_id(key: str, val: Any) -> str | None:

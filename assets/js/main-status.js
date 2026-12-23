@@ -358,6 +358,10 @@
         const username = txt(data?.username);
         return { vip, detail: [username ? T("dashboard.status.account", { name: username }) : "", vip ? T("dashboard.status.plan", { plan: "Premium" }) : plan === "free" ? T("dashboard.status.plan", { plan: T("dashboard.status.planFree") }) : "", ...(meta.movieParadiseQuotaDetails?.(data) || [])].filter(Boolean).join("\n") };
       }
+      case "WATCHLO": {
+        const username = txt(data?.username);
+        return { vip: false, detail: [username ? T("dashboard.status.account", { name: username }) : "", data?.write_access === false ? T("dashboard.status.readOnly") : ""].filter(Boolean).join("\n") };
+      }
       case "EMBY":
         return { vip: !!data?.premiere, detail: data?.premiere ? T("dashboard.status.plan", { plan: "Premiere" }) : "" };
       case "MDBLIST": {

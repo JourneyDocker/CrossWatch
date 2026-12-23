@@ -25,6 +25,7 @@ ID_KEYS = (
     "guid",
     "slug",
     "wetrakr",
+    "watchlo",
 )
 
 
@@ -524,6 +525,7 @@ def apply_schema(conn: sqlite3.Connection) -> int:
         for table in ("baseline_items", "pair_baseline_items", "manual_policy_add_items", "sync_run_spotlight_items"):
             for prefix in ("ids", "show_ids"):
                 _ensure_column(conn, table, f"{prefix}_wetrakr", "TEXT")
+                _ensure_column(conn, table, f"{prefix}_watchlo", "TEXT")
         for stmt in _INDEXES:
             conn.execute(stmt)
         if conn.execute("SELECT 1 FROM schema_migrations WHERE version=?", (SCHEMA_VERSION,)).fetchone() is None:

@@ -3961,6 +3961,87 @@ def register_auth(app, *, log_fn: Optional[Callable[[str, str], None]] = None, p
 
 
 
+    # WATCHLO
+    @app.post("/api/watchlo/save", tags=["auth"])
+    def api_watchlo_save(payload: dict[str, Any] = Body(...), instance: str | None = Query(None)) -> dict[str, Any]:
+        from providers.auth import _auth_WATCHLO as watchlo_auth
+
+        inst = normalize_instance_id(instance)
+        raw = payload or {}
+        token_in = str(raw.get("api_token") or raw.get("token") or "").strip()
+        cfg = load_config()
+        current = ensure_instance_block(cfg, "watchlo", inst)
+        masked = _looks_masked_secret(token_in) or bool(token_in and set(token_in) <= {"*"})
+        final_token = str(current.get("api_token") or "").strip() if masked or not token_in else token_in
+        if not final_token:
+            return {"ok": False, "error": "api_token_required", "instance": inst}
+        ok, reason, info = watchlo_auth.validate_token(
+            final_token,
+            timeout=float(current.get("timeout", 20.0) or 20.0),
+        )
+        if not ok:
+            _safe_log(log_fn, "WATCHLO", f"[WATCHLO] validation failed reason={reason} instance={inst}")
+            return {"ok": False, "error": reason, "instance": inst}
+        current.update({
+            "api_token": final_token,
+            "auth_method": "api_key",
+            "auth_error": "",
+            "username": str(info.get("username") or ""),
+            "user_id": str(info.get("user_id") or ""),
+            "email": str(info.get("email") or ""),
+            "permissions": list(info.get("permissions") or []),
+            "write_access": bool(info.get("write_access", True)),
+        })
+        save_config(cfg)
+        _safe_log(log_fn, "WATCHLO", f"[WATCHLO] token saved instance={inst}")
+        if isinstance(probe_cache, dict):
+            probe_cache["watchlo"] = (0.0, False)
+        return {"ok": True, "instance": inst, "username": info.get("username", ""), "write_access": bool(info.get("write_access", True))}
+
+    @app.get("/api/watchlo/status", tags=["auth"])
+    def api_watchlo_status(instance: str | None = Query(None), verify: int | None = Query(None)) -> dict[str, Any]:
+        from providers.auth import _auth_WATCHLO as watchlo_auth
+
+        inst = normalize_instance_id(instance)
+        cfg = load_config()
+        block = ensure_instance_block(cfg, "watchlo", inst)
+        token = str(block.get("api_token") or "").strip()
+        if not token:
+            return {"connected": False, "instance": inst, "reason": "api_token_required"}
+        base = watchlo_auth.status_for_block(block, instance_id=inst)
+        if not verify:
+            return base
+        ok, reason, info = watchlo_auth.validate_token(
+            token,
+            timeout=float(block.get("timeout", 20.0) or 20.0),
+        )
+        if not ok:
+            return {**base, "connected": False, "reason": reason}
+        return {**watchlo_auth.status_for_block({**block, **info}, instance_id=inst), "connected": True}
+
+    @app.post("/api/watchlo/disconnect", tags=["auth"])
+    def api_watchlo_disconnect(instance: str | None = Query(None)) -> Any:
+        from providers.auth import _auth_WATCHLO as watchlo_auth
+
+        inst = normalize_instance_id(instance)
+        try:
+            cfg = load_config()
+            conflict = usage_conflict_response(cfg, "watchlo", inst)
+            if conflict is not None:
+                return conflict
+            block = ensure_instance_block(cfg, "watchlo", inst)
+            cleared: dict[str, Any] = {}
+            watchlo_auth.clear_oauth(cleared)
+            block.update(cleared)
+            save_config(cfg)
+            _safe_log(log_fn, "WATCHLO", f"[WATCHLO] disconnected instance={inst}")
+            if isinstance(probe_cache, dict):
+                probe_cache["watchlo"] = (0.0, False)
+            return {"ok": True, "instance": inst}
+        except Exception as e:
+            _safe_log(log_fn, "WATCHLO", f"[WATCHLO] ERROR disconnect: {e}")
+            return {"ok": False, "error": "disconnect_failed", "instance": inst}
+
     # SCROB
     @app.post("/api/scrob/save", tags=["auth"])
     def api_scrob_save(

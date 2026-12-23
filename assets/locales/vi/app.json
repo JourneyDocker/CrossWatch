@@ -143,6 +143,7 @@
       "providerProfileUser": "Hồ sơ {{provider}}: {{name}} ({{user}})",
       "plan": "Gói: {{plan}}",
       "planFree": "Miễn phí",
+      "readOnly": "Read only",
       "account": "Tài khoản: {{name}}",
       "earnedIt": "Bạn xứng đáng với điều đó",
       "openConnectionInfo": "Mở thông tin kết nối {{name}}",

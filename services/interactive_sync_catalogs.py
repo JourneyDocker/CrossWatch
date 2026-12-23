@@ -12,8 +12,8 @@ from cw_platform.provider_instances import get_provider_block
 
 
 PROVIDERS = frozenset(("PLEX", "JELLYFIN", "EMBY", "KODI", "SCROB", "TRAKT", "MDBLIST", "SIMKL",
-                       "PUNCHPLAY", "FLICKLIST", "TMDB", "PUBLICMETADB", "NUVIO", "STREMIO", "FLOPPY", "WETRAKR", "MOVIEPARADISE", "BINGEBASE", "SILO", "TOFA"))
-NATIVE = PROVIDERS - {"FLICKLIST", "PUBLICMETADB", "NUVIO", "STREMIO", "WETRAKR", "MOVIEPARADISE", "BINGEBASE"}
+                       "PUNCHPLAY", "FLICKLIST", "TMDB", "PUBLICMETADB", "NUVIO", "STREMIO", "FLOPPY", "WETRAKR", "MOVIEPARADISE", "BINGEBASE", "WATCHLO", "SILO", "TOFA"))
+NATIVE = PROVIDERS - {"FLICKLIST", "PUBLICMETADB", "NUVIO", "STREMIO", "WETRAKR", "MOVIEPARADISE", "BINGEBASE", "WATCHLO"}
 LIBRARY = {"JELLYFIN", "EMBY", "KODI", "SILO", "TOFA"}
 
 
@@ -30,7 +30,7 @@ def provider_block(cfg, provider, instance):
 def configured(provider, block):
     if provider not in PROVIDERS or not block:
         return False
-    if provider in {"SCROB", "PUNCHPLAY", "FLICKLIST", "NUVIO", "STREMIO", "FLOPPY", "WETRAKR", "MOVIEPARADISE", "BINGEBASE", "SILO", "TOFA"}:
+    if provider in {"SCROB", "PUNCHPLAY", "FLICKLIST", "NUVIO", "STREMIO", "FLOPPY", "WETRAKR", "MOVIEPARADISE", "BINGEBASE", "WATCHLO", "SILO", "TOFA"}:
         return import_module(f"providers.auth._auth_{provider}").is_configured(block)
     if provider == "MDBLIST":
         from providers.sync.mdblist._auth import is_configured
@@ -136,6 +136,18 @@ def destination_rows(client, cfg, row, block, query, entity):
         body = checked_json(response, provider)
         return [dict(r, ids={"tmdb": r.get("tmdbId")}) for r in body.get("items", [])
                 if isinstance(r, dict) and r.get("type") == entity]
+    elif provider == "WATCHLO":
+        from providers.sync._mod_WATCHLO import WATCHLOModule
+        from providers.sync.watchlo._common import WatchloSyncError, search as watchlo_search
+
+        adapter = WATCHLOModule({**cfg, "watchlo": block, "_cw_provider_instance": instance})
+        try:
+            return watchlo_search(adapter, query, entity, limit=20)
+        except WatchloSyncError as exc:
+            if exc.status_code == 429:
+                raise HTTPException(429, "WATCHLO search rate limit reached.",
+                                    headers={"Retry-After": str(int(exc.retry_after) or 60)}) from None
+            raise HTTPException(502, "WATCHLO search failed. Try again or use manual IDs.") from None
     elif provider == "PLEX":
         response = client.get("https://discover.provider.plex.tv/library/search",
                               headers={"X-Plex-Token": block.get("account_token") or block.get("token"),

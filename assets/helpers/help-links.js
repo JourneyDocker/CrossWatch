@@ -23,6 +23,7 @@
     bingebase: "crosswatch/settings/connections/trackers/bingebase",
     flicklist: "crosswatch/settings/connections/trackers/flicklist",
     movieparadise: "crosswatch/settings/connections/trackers/movieparadise",
+    watchlo: "crosswatch/settings/connections/trackers/watchlo",
     floppy: "crosswatch/settings/connections/trackers/floppy",
     scrob: "crosswatch/settings/connections/trackers/scrob",
     crosswatch: "crosswatch/settings/connections/trackers/crosswatch",

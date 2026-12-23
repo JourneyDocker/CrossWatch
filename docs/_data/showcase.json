@@ -1516,6 +1516,47 @@
     }
   },
   {
+    "key": "provider-watchlo",
+    "title": "Watchlo",
+    "category": "TRACKER",
+    "description": "Sync your Watchlo watchlist, ratings, history, resume points and lists, and send live playback to it with Watcher or webhooks.",
+    "tags": [
+      "Watchlist",
+      "Ratings",
+      "History",
+      "Progress",
+      "Playlists",
+      "Scrobbling"
+    ],
+    "highlights": [
+      [
+        "Connect with an API token",
+        "Create a token in Watchlo Settings > API tokens and connect with Full access for syncing and scrobbling."
+      ],
+      [
+        "Choose what to sync",
+        "Pick watchlist, ratings, history and progress in your pairs, and manage lists from Playlists."
+      ],
+      [
+        "Scrobble as you watch",
+        "Add Watchlo as a Watcher or webhook destination to send start, pause and stop events with progress and watch history."
+      ]
+    ],
+    "route": "/crosswatch/settings/connections/trackers/watchlo",
+    "related": [
+      "pairs",
+      "playlists",
+      "watcher"
+    ],
+    "shot": null,
+    "logo": "WATCHLO.png",
+    "aliases": [],
+    "provider": {
+      "group": "tracker",
+      "category": "Tracker"
+    }
+  },
+  {
     "key": "provider-kodi",
     "title": "Kodi",
     "category": "MEDIA CLIENT",

@@ -79,6 +79,7 @@ WEBHOOK_SETTING_KEYS = {
     "plex_wetrakr_ratings",
     "plex_movieparadise_ratings",
     "plex_bingebase_ratings",
+    "plex_watchlo_ratings",
     "plex_anilist_ratings",
     "plex_kitsu_ratings",
     "plex_myanimelist_ratings",
@@ -368,7 +369,7 @@ def _normalize_webhook_settings(cfg: Mapping[str, Any], provider: str, body: Map
         if key in body:
             out[key] = _normalize_filters(body.get(key), provider, key)
     if provider == "plex":
-        for key in ("plex_trakt_ratings", "plex_simkl_ratings", "plex_mdblist_ratings", "plex_crosswatch_ratings", "plex_floppy_ratings", "plex_punchplay_ratings", "plex_flicklist_ratings", "plex_wetrakr_ratings", "plex_movieparadise_ratings", "plex_bingebase_ratings", "plex_anilist_ratings", "plex_kitsu_ratings", "plex_myanimelist_ratings", "plex_scrob_ratings", "plex_silo_ratings"):
+        for key in ("plex_trakt_ratings", "plex_simkl_ratings", "plex_mdblist_ratings", "plex_crosswatch_ratings", "plex_floppy_ratings", "plex_punchplay_ratings", "plex_flicklist_ratings", "plex_wetrakr_ratings", "plex_movieparadise_ratings", "plex_bingebase_ratings", "plex_watchlo_ratings", "plex_anilist_ratings", "plex_kitsu_ratings", "plex_myanimelist_ratings", "plex_scrob_ratings", "plex_silo_ratings"):
             if key in body:
                 out[key] = bool(body.get(key))
     selected_sinks = [str(s or "").strip().lower() for s in (out.get("sinks") or _as_list(body.get("sinks")) or current_sinks)]
@@ -687,6 +688,7 @@ def build_overview(cfg: dict[str, Any], request: Request) -> dict[str, Any]:
             "wetrakr": bool(watch.get("plex_wetrakr_ratings")),
             "movieparadise": bool(watch.get("plex_movieparadise_ratings")),
             "bingebase": bool(watch.get("plex_bingebase_ratings")),
+            "watchlo": bool(watch.get("plex_watchlo_ratings")),
             "anilist": bool(watch.get("plex_anilist_ratings")),
             "kitsu": bool(watch.get("plex_kitsu_ratings")),
             "myanimelist": bool(watch.get("plex_myanimelist_ratings")),

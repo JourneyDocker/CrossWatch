@@ -143,6 +143,7 @@
       "providerProfileUser": "{{provider}} 个人资料：{{name}}（{{user}}）",
       "plan": "方案：{{plan}}",
       "planFree": "免费",
+      "readOnly": "Read only",
       "account": "账号：{{name}}",
       "earnedIt": "这是你应得的",
       "openConnectionInfo": "打开 {{name}} 连接信息",

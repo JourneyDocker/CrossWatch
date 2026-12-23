@@ -36,6 +36,7 @@ MODULES: dict[str, dict[str, str]] = {
         "_auth_SCROB":    "providers.auth._auth_SCROB",
         "_auth_SILO":     "providers.auth._auth_SILO",
         "_auth_TOFA":     "providers.auth._auth_TOFA",
+        "_auth_WATCHLO":  "providers.auth._auth_WATCHLO",
     },
     "SYNC": {
         "_mod_PLEX":       "providers.sync._mod_PLEX",
@@ -64,6 +65,7 @@ MODULES: dict[str, dict[str, str]] = {
         "_mod_WETRAKR":    "providers.sync._mod_WETRAKR",
         "_mod_MOVIEPARADISE": "providers.sync._mod_MOVIEPARADISE",
         "_mod_BINGEBASE":  "providers.sync._mod_BINGEBASE",
+        "_mod_WATCHLO":   "providers.sync._mod_WATCHLO",
     },
 }
 
@@ -85,6 +87,7 @@ PROVIDER_CONNECTION_FIELDS: dict[str, tuple[tuple[str, ...], ...]] = {
     "plex": (("account_token",), ("pms_token",), ("server_url", "server"), ("user_id",), ("verify_ssl",)),
     "publicmetadb": (("base_url",), ("api_key",)),
     "wetrakr": (("access_token",),),
+    "watchlo": (("api_token",),),
     "punchplay": (("access_token",),),
     "silo": (("server_url",), ("access_token", "refresh_token"), ("profile_id",), ("verify_ssl",)),
     "tofa": (("server_url",), ("server_id",), ("access_token", "refresh_token"), ("profile_id",), ("verify_ssl",)),

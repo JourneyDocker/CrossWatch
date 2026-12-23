@@ -297,6 +297,7 @@ function _watchLogKnownTags() {
     "MDBLIST-SINK",
     "WETRAKR-SINK",
     "MOVIEPARADISE-SINK",
+    "WATCHLO-SINK",
     "ANILIST-SINK",
     "FLOPPY-SINK",
     "CROSSWATCH-SINK",

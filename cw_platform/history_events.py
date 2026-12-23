@@ -54,6 +54,7 @@ EVENT_ID_FIELDS = (
     "_punchplay_history_id",
     "_scrob_history_id",
     "_wetrakr_history_id",
+    "_watchlo_history_id",
     "rewatch_id",
 )
 

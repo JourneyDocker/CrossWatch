@@ -143,6 +143,7 @@
       "providerProfileUser": "{{provider}}-Profil: {{name}} ({{user}})",
       "plan": "Abo: {{plan}}",
       "planFree": "Kostenlos",
+      "readOnly": "Read only",
       "account": "Konto: {{name}}",
       "earnedIt": "Das hast du dir verdient",
       "openConnectionInfo": "Verbindungsinfos zu {{name}} öffnen",

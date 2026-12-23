@@ -723,6 +723,7 @@
       "passwordRequired": "Nhập mật khẩu {{provider}} của bạn",
       "invalidApiKey": "Khóa API {{provider}} không hợp lệ",
       "invalidApiToken": "Mã thông báo API {{provider}} không hợp lệ",
+      "invalidTokenPermissions": "{{provider}} token is read only or lacks the permissions this connection needs",
       "invalidCredentials": "Tên người dùng hoặc mật khẩu {{provider}} không hợp lệ",
       "totpRequired": "Nhập mã 6 chữ số từ ứng dụng xác thực",
       "invalidTotp": "Mã hai bước đó không được chấp nhận",
@@ -959,6 +960,16 @@
         "connectKey": "Kết nối khóa",
         "pasteTheKeyAndConnect": "Dán khóa và kết nối",
         "crosswatchConfirmsTheKeyWorks": "CrossWatch xác nhận khóa hoạt động"
+      },
+      "watchlo": {
+        "watchloAuthentication": "Watchlo Authentication",
+        "connectWatchloWithAnApiToken": "Connect Watchlo with a personal API token.",
+        "connectWithAnApiToken": "Connect with an API token",
+        "connectToWatchlo": "Connect to Watchlo",
+        "createATokenInWatchloAndPasteItHere": "Create a token in Watchlo Settings > API tokens (Full access for syncing and scrobbling), paste it here, and connect. Watchlo shows the token once.",
+        "pasteTheTokenAndConnect": "Paste the token and connect",
+        "pasteTheTokenInWatchloSettings": "Paste the token in the Watchlo connection settings",
+        "crosswatchConfirmsWatchloAccess": "CrossWatch confirms Watchlo access"
       },
       "floppy": {
         "connectYourFloppyServer": "Kết nối máy chủ Floppy",

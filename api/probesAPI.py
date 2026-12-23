@@ -99,6 +99,7 @@ PROVIDERS: tuple[str, ...] = (
     "bingebase",
     "flicklist",
     "scrob",
+    "watchlo",
 )
 
 # Caches
@@ -301,6 +302,7 @@ PROBE_CFG_KEY: dict[str, str] = {
     "BINGEBASE": "bingebase",
     "FLICKLIST": "flicklist",
     "SCROB": "scrob",
+    "WATCHLO": "watchlo",
     "CROSSWATCH": "crosswatch",
     "CW": "crosswatch",
 }
@@ -509,6 +511,12 @@ def _probe_key(provider_id: str, cfg: Mapping[str, Any]) -> str:
         key = str((sc.get("api_key") or "")).strip()
         user = str((sc.get("username") or "")).strip()
         return f"scrob|srv:{_secret_cache_tag(base)}|key:{_secret_cache_tag(key)}|user:{_secret_cache_tag(user)}" if (base and key) else "scrob|unconfigured"
+
+    if p == "watchlo":
+        wl = cfg.get("watchlo") or {}
+        tok = str((wl.get("api_token") or "")).strip()
+        reauth = bool(wl.get("auth_error") == "reconnect_required")
+        return f"watchlo|tok:{_secret_cache_tag(tok)}|reauth:{reauth}" if tok else "watchlo|unconfigured"
 
     if p == "crosswatch":
         c = cfg.get("crosswatch") or {}
@@ -1887,6 +1895,46 @@ def _probe_bingebase_detail(cfg: dict[str, Any], max_age_sec: int = PROBE_TTL) -
     return ok, rsn
 
 
+@_persistent_probe("watchlo")
+def _probe_watchlo_detail(cfg: dict[str, Any], max_age_sec: int = PROBE_TTL) -> tuple[bool, str]:
+    key = _probe_key("watchlo", cfg)
+    bust_ts = _consume_bust("watchlo")
+    now = time.time()
+    cached = PROBE_DETAIL_CACHE.get(key)
+    if cached and (now - cached[0]) < max_age_sec and (not bust_ts or cached[0] >= bust_ts):
+        return cached[1], cached[2]
+
+    from providers.auth import _auth_WATCHLO as watchlo
+
+    p: Mapping[str, Any] = (cfg.get("watchlo") or {}) if isinstance(cfg.get("watchlo"), Mapping) else {}
+    if not watchlo.is_configured(p):
+        rsn = "Watchlo: missing authentication"
+        with _CACHE_LOCK:
+            PROBE_DETAIL_CACHE[key] = (now, False, rsn)
+        return False, rsn
+    if watchlo.needs_reconnect(p):
+        rsn = "Watchlo: reconnect required"
+        with _CACHE_LOCK:
+            PROBE_DETAIL_CACHE[key] = (now, False, rsn)
+        return False, rsn
+
+    code, body = _authenticated_account("watchlo", cfg, watchlo.ME_URL)
+
+    if code != 200:
+        rsn = "Watchlo: reconnect required" if code in (401, 403) else _reason_http(code, "Watchlo")
+        with _CACHE_LOCK:
+            PROBE_DETAIL_CACHE[key] = (now, False, rsn)
+        return False, rsn
+
+    j = _json_loads(body) or {}
+    info = watchlo.account_info(j) if isinstance(j, Mapping) else {}
+    ok = bool(info.get("username") or info.get("user_id") or info.get("email"))
+    rsn = "" if ok else "Watchlo: invalid response"
+    with _CACHE_LOCK:
+        PROBE_DETAIL_CACHE[key] = (now, ok, rsn)
+    return ok, rsn
+
+
 @_persistent_probe("flicklist")
 def _probe_flicklist_detail(cfg: dict[str, Any], max_age_sec: int = PROBE_TTL) -> tuple[bool, str]:
     key = _probe_key("flicklist", cfg)
@@ -2385,6 +2433,38 @@ def _bingebase_quota(cfg: Mapping[str, Any] | None) -> dict[str, Any]:
     return bb_http.status_fields(bb_http.account_key(block, normalize_instance_id(instance)))
 
 
+@_persistent_userinfo("watchlo")
+def watchlo_user_info(cfg: dict[str, Any], max_age_sec: int = USERINFO_TTL) -> dict[str, Any]:
+    key = _probe_key("watchlo", cfg)
+    bust_ts = _consume_bust("watchlo")
+    now = time.time()
+    cached = _USERINFO_CACHE.get(key)
+    if cached and (now - cached[0]) < max_age_sec and (not bust_ts or cached[0] >= bust_ts) and isinstance(cached[1], dict):
+        return cached[1]
+
+    from providers.auth import _auth_WATCHLO as watchlo
+
+    wl = (cfg.get("watchlo") or cfg.get("WATCHLO") or {}) or {}
+    if not isinstance(wl, Mapping) or not watchlo.is_configured(wl):
+        with _CACHE_LOCK:
+            _USERINFO_CACHE[key] = (now, {})
+        return {}
+
+    code, body = _authenticated_account("watchlo", cfg, watchlo.ME_URL)
+    out: dict[str, Any] = {}
+    if code == 200:
+        j = _json_loads(body) or {}
+        if isinstance(j, Mapping):
+            info = watchlo.account_info(j)
+            out = {k: info.get(k) for k in ("username", "user_id", "email", "permissions", "write_access") if info.get(k) not in (None, "", [])}
+    elif code in (401, 403):
+        out = {k: str(wl.get(k) or "") for k in ("username", "user_id", "email") if str(wl.get(k) or "").strip()}
+
+    with _CACHE_LOCK:
+        _USERINFO_CACHE[key] = (now, out)
+    return dict(out)
+
+
 @_persistent_userinfo("flicklist")
 def flicklist_user_info(cfg: dict[str, Any], max_age_sec: int = USERINFO_TTL) -> dict[str, Any]:
     key = _probe_key("flicklist", cfg)
@@ -2719,6 +2799,9 @@ def _prov_configured(cfg: dict[str, Any], name: str, instance_id: Any = "default
     if ck == "flicklist":
         return _provider_auth().is_configured("flicklist", blk)
 
+    if ck == "watchlo":
+        return _provider_auth().is_configured("watchlo", blk)
+
     if ck == "scrob":
         return bool(
             str(blk.get("server_url") or "").strip()
@@ -2818,6 +2901,7 @@ DETAIL_PROBES: dict[str, Callable[..., tuple[bool, str]]] = {
     "BINGEBASE": _probe_bingebase_detail,
     "FLICKLIST": _probe_flicklist_detail,
     "SCROB": _probe_scrob_detail,
+    "WATCHLO": _probe_watchlo_detail,
 }
 USERINFO_FNS: dict[str, Callable[..., dict[str, Any]]] = {
     "PLEX": plex_user_info,
@@ -2834,6 +2918,7 @@ USERINFO_FNS: dict[str, Callable[..., dict[str, Any]]] = {
     "BINGEBASE": bingebase_user_info,
     "FLICKLIST": flicklist_user_info,
     "SCROB": scrob_user_info,
+    "WATCHLO": watchlo_user_info,
 }
 
 # Registry API
@@ -3151,6 +3236,7 @@ def register_probes(app: FastAPI, load_config_fn: Callable[[], dict[str, Any]]) 
             bingebase_ok, bingebase_reason, cfg_bingebase = _provider_tuple("BINGEBASE")
             flicklist_ok, flicklist_reason, cfg_flicklist = _provider_tuple("FLICKLIST")
             scrob_ok, scrob_reason, cfg_scrob = _provider_tuple("SCROB")
+            watchlo_ok, watchlo_reason, cfg_watchlo = _provider_tuple("WATCHLO")
             taut_ok, taut_reason, cfg_taut = _provider_tuple("TAUTULLI")
             tracearr_ok, tracearr_reason, cfg_tracearr = _provider_tuple("TRACEARR")
             anilist_ok, anilist_reason, cfg_anilist = _provider_tuple("ANILIST")
@@ -3185,6 +3271,8 @@ def register_probes(app: FastAPI, load_config_fn: Callable[[], dict[str, Any]]) 
                 userinfo_jobs["FLICKLIST"] = (flicklist_user_info, cfg_flicklist)
             if scrob_ok:
                 userinfo_jobs["SCROB"] = (scrob_user_info, cfg_scrob)
+            if watchlo_ok:
+                userinfo_jobs["WATCHLO"] = (watchlo_user_info, cfg_watchlo)
 
             userinfo: dict[str, dict[str, Any]] = {}
             if userinfo_jobs:
@@ -3210,6 +3298,7 @@ def register_probes(app: FastAPI, load_config_fn: Callable[[], dict[str, Any]]) 
             info_bingebase = userinfo.get("BINGEBASE", {})
             info_flicklist = userinfo.get("FLICKLIST", {})
             info_movieparadise = userinfo.get("MOVIEPARADISE", {})
+            info_watchlo = userinfo.get("WATCHLO", {})
 
             trakt_block: dict[str, Any] = {"connected": trakt_ok}
             if not trakt_ok:
@@ -3612,6 +3701,27 @@ def register_probes(app: FastAPI, load_config_fn: Callable[[], dict[str, Any]]) 
                     "rep_instance": inst_sum.get("rep"),
                 }
 
+            if "WATCHLO" in active_providers:
+                inst_map, inst_sum = _instances_payload("WATCHLO")
+                providers_out["WATCHLO"] = {
+                    "connected": watchlo_ok,
+                    **({} if watchlo_ok else {"reason": watchlo_reason}),
+                    **(
+                        {
+                            **({"username": info_watchlo.get("username")} if info_watchlo.get("username") else {}),
+                            **({"user_id": info_watchlo.get("user_id")} if info_watchlo.get("user_id") else {}),
+                            **({"email": info_watchlo.get("email")} if info_watchlo.get("email") else {}),
+                            "write_access": info_watchlo.get("write_access") is not False,
+                        }
+                        if info_watchlo
+                        else {}
+                    ),
+                    "experimental": True,
+                    "instances": inst_map,
+                    "instances_summary": inst_sum,
+                    "rep_instance": inst_sum.get("rep"),
+                }
+
             def _scope_for(prov: str) -> str:
                 ss = prov_sources.get(prov) or set()
                 if "pair" in ss:
@@ -3674,6 +3784,7 @@ def register_probes(app: FastAPI, load_config_fn: Callable[[], dict[str, Any]]) 
                 "bingebase_connected": bingebase_ok,
                 "flicklist_connected": flicklist_ok,
                 "scrob_connected": scrob_ok,
+                "watchlo_connected": watchlo_ok,
                 "tautulli_connected": taut_ok,
                 "tracearr_connected": tracearr_ok,
                 "debug": debug,

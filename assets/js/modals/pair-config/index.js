@@ -912,7 +912,7 @@ function renderProviderSelects(state){
     if(isMedia(name)) return T("pairs.cfg.mediaServer");
     if(isKodi(name)) return T("pairs.cfg.mediaClient");
     if(isCrossWatch(name)) return T("pairs.cfg.tracker");
-    if(isTrakt(name)||isSimkl(name)||same(name,"mdblist")||same(name,"publicmetadb")||same(name,"floppy")||same(name,"punchplay")||same(name,"tautulli")||same(name,"tracearr")) return T("pairs.cfg.tracker");
+    if(isTrakt(name)||isSimkl(name)||same(name,"mdblist")||same(name,"publicmetadb")||same(name,"floppy")||same(name,"punchplay")||same(name,"tautulli")||same(name,"tracearr")||same(name,"watchlo")) return T("pairs.cfg.tracker");
     if(same(name,"tmdb")||same(name,"anilist")) return T("pairs.cfg.metadata");
     return T("pairs.cfg.provider");
   };

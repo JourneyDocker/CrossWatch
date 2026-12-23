@@ -1044,7 +1044,7 @@ def api_editor_statuses(provider: str, provider_instance: str | None = None, req
         raise HTTPException(503, "Status lookup was interrupted. Refresh to retry.") from None
     except Exception:
         raise HTTPException(502, "Could not read provider statuses. Refresh to retry.") from None
-    namespaces = {"tmdb", "imdb", "tvdb", "trakt", "simkl", "anilist", "mal", "kitsu", "anidb", "wetrakr"}
+    namespaces = {"tmdb", "imdb", "tvdb", "trakt", "simkl", "anilist", "mal", "kitsu", "anidb", "wetrakr", "watchlo"}
     return {"supported": True, "records": [
         {"media": record.media, "ids": {key: str(value) for key, value in (record.item.get("ids") or {}).items() if key in namespaces and value},
          "status": record.observation.status.value if record.observation.complete and record.observation.status else None}

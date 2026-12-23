@@ -309,6 +309,19 @@ OUTCOMES.update({
 
 
 OUTCOMES.update({
+    "watchlo_reconnect_required": ("Watchlo connection expired", "Watchlo rejected the API token. Create a new token in Watchlo Settings and connect again."),
+    "watchlo_permission_denied": ("Watchlo token permission missing", "The Watchlo API token is read only or lacks the permission this change needs. Create a token with Full access in Watchlo Settings and connect again."),
+    "watchlo_rate_limited": ("Watchlo rate limit reached", "Watchlo is limiting requests for this account. Try again after the time shown by Watchlo."),
+    "watchlo_request_rejected": ("Watchlo refused the request", "Watchlo did not accept this change. Check the item and the token permissions before retrying."),
+    "watchlo_request_failed": ("Watchlo request failed", "CrossWatch could not complete the request to Watchlo. It is tried again on the next sync."),
+    "watchlo_invalid_response": ("Watchlo returned an unexpected response", "CrossWatch could not read the Watchlo response safely. Check Watchlo availability and try again."),
+    "watchlo_unknown_date_unsupported": ("Watchlo cannot keep an unknown watch date", "Watchlo does not accept a watch without a date, so this watch was skipped."),
+    "watchlo_list_not_found": ("Watchlo list not found", "The list no longer exists in Watchlo."),
+    "watchlo_list_read_only": ("Watchlo list cannot be changed", "Watchlo does not allow this list to be changed through the API."),
+    "watchlo_episode_not_found": ("Episode not in Watchlo", "Watchlo has no such season or episode for this show."),
+})
+
+OUTCOMES.update({
     "apply_failed": ("Write not confirmed", "The provider did not confirm this write. It is tried again on the next sync."),
     "apply_unconfirmed": ("Write not confirmed", "The provider accepted the request but did not confirm this item was saved. It is tried again on the next sync."),
     "apply_provider_unresolved": ("Not found at the provider", "The provider could not match this title. Check its IDs or add a mapping in the Analyzer."),

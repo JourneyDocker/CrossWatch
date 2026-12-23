@@ -233,7 +233,7 @@ Tofa works the same way, but the code is approved with your Tofa account on app.
 cw auth login tofa --field tofa.server_url=http://tofa.local:33333 --profile Alice
 ```
 
-Jellyfin, Emby, Kodi, Stremio, Floppy, Scrob, Tautulli, Tracearr, PublicMetaDB and TMDb ask for fields. Trakt, SIMKL and AniList want a client id and secret first. Pass them instead of typing them if you are scripting:
+Jellyfin, Emby, Kodi, Stremio, Floppy, Scrob, Tautulli, Tracearr, PublicMetaDB, Watchlo and TMDb ask for fields. Trakt, SIMKL and AniList want a client id and secret first. Pass them instead of typing them if you are scripting:
 
 ```
 cw auth login jellyfin \

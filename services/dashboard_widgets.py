@@ -40,6 +40,7 @@ _ID_KEYS = (
     "jellyfin",
     "mdblist",
     "wetrakr",
+    "watchlo",
     "emby",
     "guid",
     "slug",
@@ -368,7 +369,7 @@ def _unwrap_history_item(value: Any) -> dict[str, Any]:
 
 def _canonical_key(raw_key: str, item: Mapping[str, Any]) -> str:
     ids = _ids(item)
-    for key in ("tmdb", "imdb", "tvdb", "trakt", "simkl", "anilist", "mal", "wetrakr"):
+    for key in ("tmdb", "imdb", "tvdb", "trakt", "simkl", "anilist", "mal", "wetrakr", "watchlo"):
         value = ids.get(key)
         if value not in (None, "", 0, False):
             if key == "tmdb" and _media_type(item) == "show":

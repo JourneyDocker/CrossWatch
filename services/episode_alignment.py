@@ -350,7 +350,7 @@ def align(source, target, show_ids, *, tmdb_key="", fetch=tmdb_season, layouts=N
     shifted = sorted({row["source"]["season"] for row in rows if row["status"] == "shifted"})[:40]
     known = layouts or {}
     shaped = [layout for layout in (known.get("source"), known.get("target"), *(known.get("extra") or []))
-              if layout and layout.get("provider") in ("TMDB", "FLICKLIST")]
+              if layout and layout.get("provider") in ("TMDB", "FLICKLIST", "WATCHLO")]
     numbers = {}
     for layout in shaped:
         for season in shifted:

@@ -723,6 +723,7 @@
       "passwordRequired": "Enter your {{provider}} password",
       "invalidApiKey": "Invalid {{provider}} API key",
       "invalidApiToken": "Invalid {{provider}} API token",
+      "invalidTokenPermissions": "{{provider}} token is read only or lacks the permissions this connection needs",
       "invalidCredentials": "Invalid {{provider}} username or password",
       "totpRequired": "Enter the 6 digit code from your authenticator app",
       "invalidTotp": "That two factor code was not accepted",
@@ -959,6 +960,16 @@
         "connectKey": "Connect key",
         "pasteTheKeyAndConnect": "Paste the key and connect",
         "crosswatchConfirmsTheKeyWorks": "CrossWatch confirms the key works"
+      },
+      "watchlo": {
+        "watchloAuthentication": "Watchlo Authentication",
+        "connectWatchloWithAnApiToken": "Connect Watchlo with a personal API token.",
+        "connectWithAnApiToken": "Connect with an API token",
+        "connectToWatchlo": "Connect to Watchlo",
+        "createATokenInWatchloAndPasteItHere": "Create a token in Watchlo Settings > API tokens (Full access for syncing and scrobbling), paste it here, and connect. Watchlo shows the token once.",
+        "pasteTheTokenAndConnect": "Paste the token and connect",
+        "pasteTheTokenInWatchloSettings": "Paste the token in the Watchlo connection settings",
+        "crosswatchConfirmsWatchloAccess": "CrossWatch confirms Watchlo access"
       },
       "floppy": {
         "connectYourFloppyServer": "Connect your Floppy server",
@@ -5742,7 +5753,7 @@
       "wiki": "Open the CrossWatch Wiki",
       "wikiSub": "Setup guides, first-run help, and troubleshooting in one place.",
       "disclaimer": "Disclaimer",
-      "disclaimer1": "This is an independent, community-maintained project and is not affiliated with, endorsed by, or sponsored by Plex, Emby, Jellyfin, Silo, Tofa, Kodi, Nuvio, Stremio, Trakt, TMDb, SIMKL, Tautulli, Tracearr, AniList, MDBList, Movie Paradise, PublicMetaDB, Floppy, PunchPlay, BingeBase, FlickList, Scrob, or their owners. Use at your own risk.",
+      "disclaimer1": "This is an independent, community-maintained project and is not affiliated with, endorsed by, or sponsored by Plex, Emby, Jellyfin, Silo, Tofa, Kodi, Nuvio, Stremio, Trakt, TMDb, SIMKL, Tautulli, Tracearr, AniList, MDBList, Movie Paradise, PublicMetaDB, Floppy, PunchPlay, BingeBase, FlickList, Scrob, Watchlo, or their owners. Use at your own risk.",
       "disclaimer2": "All product names, logos, and brands are property of their respective owners and used for identification only.",
       "disclaimer3": "Interacts with third-party services; you are responsible for complying with their Terms of Use and API rules.",
       "requiredBefore": "Sign-in is required before setup continues.",

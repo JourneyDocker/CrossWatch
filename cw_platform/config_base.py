@@ -443,6 +443,23 @@ DEFAULT_CFG: dict[str, Any] = {
         "reauth_required": False,                       # True when the account must be connected again
     },
 
+    "watchlo": {
+        "auth_method": "api_key",                       # "api_key" (personal token from Watchlo Settings)
+        "api_token": "",                                # Watchlo API token (wlo_...)
+        "username": "",                                 # Watchlo account name (saved after connect)
+        "user_id": "",                                  # Watchlo account id (saved after connect)
+        "email": "",                                    # Watchlo account email (saved after connect)
+        "permissions": [],                              # Token permissions reported by /me
+        "write_access": True,                           # False when the token is Read only
+        "auth_error": "",                               # "reconnect_required" when Watchlo rejects the token
+        "timeout": 20.0,                                # HTTP timeout (seconds)
+        "max_retries": 2,                               # Retry budget
+        "rate_limit": {
+            "get_per_sec": 5.0,                         # Watchlo allows 300 reads per minute
+            "post_per_sec": 2.0,                        # Watchlo allows 120 writes per minute
+        },
+    },
+
     "punchplay": {
         "auth_method": "device_code",                   # "device_code"
         "access_token": "",                             # OAuth access token (saved after auth)
@@ -878,6 +895,7 @@ DEFAULT_CFG: dict[str, Any] = {
             "plex_wetrakr_ratings": False,              # Watch mode: forward Plex ratings to WeTrakr
             "plex_movieparadise_ratings": False,        # Watch mode: forward Plex ratings to Movie Paradise
             "plex_bingebase_ratings": False,
+            "plex_watchlo_ratings": False,              # Watch mode: forward Plex ratings to Watchlo
             "plex_anilist_ratings": False,              # Watch mode: forward Plex ratings to AniList
             "plex_kitsu_ratings": False,                # Watch mode: forward Plex ratings to Kitsu
             "plex_myanimelist_ratings": False,          # Watch mode: forward Plex ratings to MyAnimeList
@@ -905,6 +923,7 @@ DEFAULT_CFG: dict[str, Any] = {
             "plex_flicklist_ratings": False,            # Webhook mode: forward Plex ratings to FlickList
             "plex_scrob_ratings": False,                # Webhook mode: forward Plex ratings to Scrob
             "plex_silo_ratings": False,                 # Webhook mode: forward Plex ratings to Silo
+            "plex_watchlo_ratings": False,              # Webhook mode: forward Plex ratings to Watchlo
             # Plex-only filters
             "filters_plex": {
                 "username_whitelist": [],               # Restrict accepted Account.title values (empty = allow all)
@@ -1008,6 +1027,7 @@ def redact_config(cfg: dict[str, Any]) -> dict[str, Any]:
         "publicmetadb": {"api_key"},
         "myanimelist": {"access_token", "refresh_token"},
         "wetrakr": {"access_token", "refresh_token"},
+        "watchlo": {"api_token"},
         "punchplay": {"access_token", "refresh_token", "_pending_device"},
         "movieparadise": {"access_token", "refresh_token", "_pending_device"},
         "bingebase": {"access_token", "refresh_token", "webhook_url", "api_key", "_pending_device"},
@@ -1147,6 +1167,7 @@ CONFIG_TOP_LEVEL_ORDER: tuple[str, ...] = (
     "tmdb_sync",
     "publicmetadb",
     "wetrakr",
+    "watchlo",
     "punchplay",
     "movieparadise",
     "bingebase",
@@ -2057,6 +2078,61 @@ def _normalize_stremio(cfg: dict[str, Any]) -> None:
     _block(s)
     if isinstance(insts, dict):
         s["instances"] = insts
+        for inst in insts.values():
+            if isinstance(inst, dict):
+                _block(inst)
+
+
+def _normalize_watchlo(cfg: dict[str, Any]) -> None:
+    w0 = cfg.get("watchlo")
+    if isinstance(w0, dict):
+        w = w0
+    else:
+        w = {}
+        cfg["watchlo"] = w
+    insts = w.get("instances") if isinstance(w.get("instances"), dict) else None
+
+    def _block(block: dict[str, Any]) -> None:
+        block["api_token"] = str(block.get("api_token") or "").strip()
+        block["auth_method"] = "api_key"
+        block["username"] = str(block.get("username") or "").strip()
+        block["user_id"] = str(block.get("user_id") or "").strip()
+        block["email"] = str(block.get("email") or "").strip()
+        perms = block.get("permissions")
+        block["permissions"] = [str(x).strip() for x in perms if str(x).strip()] if isinstance(perms, list) else []
+        block["write_access"] = bool(block.get("write_access", True))
+        err = str(block.get("auth_error") or "").strip()
+        block["auth_error"] = err if err == "reconnect_required" else ""
+        try:
+            timeout = float(block.get("timeout", 20.0) or 20.0)
+        except Exception:
+            timeout = 20.0
+        block["timeout"] = max(1.0, min(timeout, 120.0))
+        try:
+            retries = int(block.get("max_retries", 2) or 2)
+        except Exception:
+            retries = 2
+        block["max_retries"] = max(1, min(retries, 5))
+        rl0 = block.get("rate_limit") if isinstance(block.get("rate_limit"), dict) else {}
+        rl = dict(rl0 or {})
+
+        def _rate(key: str, default: float) -> float:
+            try:
+                value = float(rl.get(key, default))
+            except Exception:
+                value = default
+            return max(0.0, min(value, 100.0))
+
+        get_rps = _rate("get_per_sec", 5.0)
+        post_rps = _rate("post_per_sec", 2.0)
+        block["rate_limit"] = {
+            "get_per_sec": int(get_rps) if float(get_rps).is_integer() else get_rps,
+            "post_per_sec": int(post_rps) if float(post_rps).is_integer() else post_rps,
+        }
+
+    _block(w)
+    if isinstance(insts, dict):
+        w["instances"] = insts
         for inst in insts.values():
             if isinstance(inst, dict):
                 _block(inst)
@@ -3166,6 +3242,7 @@ def load_config() -> dict[str, Any]:
     _normalize_simkl(cfg)
     _normalize_mdblist(cfg)
     _normalize_publicmetadb(cfg)
+    _normalize_watchlo(cfg)
     _normalize_nuvio(cfg)
     _normalize_stremio(cfg)
     _normalize_floppy(cfg)
@@ -3462,6 +3539,7 @@ def _save_config_locked(cfg: dict[str, Any]) -> None:
     _normalize_simkl(data)
     _normalize_mdblist(data)
     _normalize_publicmetadb(data)
+    _normalize_watchlo(data)
     _normalize_nuvio(data)
     _normalize_stremio(data)
     _normalize_floppy(data)

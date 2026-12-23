@@ -143,6 +143,7 @@
       "providerProfileUser": "{{provider}} 個人檔案：{{name}}（{{user}}）",
       "plan": "方案：{{plan}}",
       "planFree": "免費",
+      "readOnly": "Read only",
       "account": "帳號：{{name}}",
       "earnedIt": "這是你應得的",
       "openConnectionInfo": "開啟 {{name}} 連線資訊",
