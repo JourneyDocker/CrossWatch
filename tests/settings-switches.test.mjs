@@ -43,8 +43,8 @@ function save(serverCfg, elements) {
 }
 
 test("interface switches hydrate defaults without creating pending changes", () => {
-  assert.equal(ids.length, 8);
-  assert.equal(new Set(ids).size, 8);
+  assert.equal(ids.length, 9);
+  assert.equal(new Set(ids).size, 9);
   const elements = Object.fromEntries(ids.map(id => [id, {checked: false}]));
   hydrate({}, elements);
   for (const id of ids) {

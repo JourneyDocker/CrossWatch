@@ -996,6 +996,7 @@ DEFAULT_CFG: dict[str, Any] = {
         "show_recent_history_widget": True,             # Show Recent History widget on Sync page
         "show_latest_ratings_widget": True,             # Show Latest Ratings widget on Sync page
         "show_recent_scrobble_widget": True,            # Show Recent Scrobble widget on Sync page
+        "show_stats_card": True,                        # Show Statistics card on Sync page
         "recent_history_display": "count:3",            # "count:3|4|5" | "hours:24|48|72"
         "latest_ratings_display": "count:3",            # "count:3|4|5" | "hours:24|48|72"
         "recent_activity_display": "count:3",           # "count:3|4|5" | "hours:24|48|72"
@@ -2545,6 +2546,7 @@ def _normalize_ui(cfg: dict[str, Any]) -> None:
     ui["show_recent_history_widget"] = bool(ui.get("show_recent_history_widget", True))
     ui["show_latest_ratings_widget"] = bool(ui.get("show_latest_ratings_widget", True))
     ui["show_recent_scrobble_widget"] = bool(ui.get("show_recent_scrobble_widget", True))
+    ui["show_stats_card"] = bool(ui.get("show_stats_card", True))
     ui.pop("show_recent_progress_widget", None)
     ui.pop("show_recent_playlists_widget", None)
     ui["show_quick_add_desktop"] = bool(ui.get("show_quick_add_desktop", True))

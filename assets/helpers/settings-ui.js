@@ -135,6 +135,7 @@ function cwUiSettingsHubInit() {
     "ui_show_recent_history_widget",
     "ui_show_latest_ratings_widget",
     "ui_show_recent_scrobble_widget",
+    "ui_show_stats_card",
     "ui_recent_history_display",
     "ui_latest_ratings_display",
     "ui_recent_activity_display",
@@ -2139,6 +2140,13 @@ async function loadConfig() {
         ? !!ui.show_recent_scrobble_widget
         : true;
       _setChecked("ui_show_recent_scrobble_widget", on);
+    }
+
+    {
+      const on = (typeof ui.show_stats_card === "boolean")
+        ? !!ui.show_stats_card
+        : true;
+      _setChecked("ui_show_stats_card", on);
     }
 
     const normalizeDisplay = (value, fallbackLimit) => {
