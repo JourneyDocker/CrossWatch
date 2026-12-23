@@ -155,7 +155,7 @@ def _module_html(mod: ModuleType) -> str:
 def auth_providers_html() -> str:
     groups: list[tuple[str, str, list[str]]] = [
         ("sec-auth-media", "Media servers", ["plex", "jellyfin", "emby", "silo", "tofa"]),
-        ("sec-auth-trackers", "Trackers", ["crosswatch", "trakt", "simkl", "tmdb", "mdblist", "publicmetadb", "anilist", "myanimelist", "kitsu", "wetrakr", "punchplay", "bingebase", "flicklist", "movieparadise", "floppy", "scrob"]),
+        ("sec-auth-trackers", "Trackers", ["crosswatch", "trakt", "simkl", "tmdb", "mdblist", "publicmetadb", "anilist", "myanimelist", "kitsu", "wetrakr", "punchplay", "bingebase", "flicklist", "movieparadise", "floppy", "scrob", "watchlo"]),
         ("sec-auth-clients", "Media clients", ["nuvio", "kodi", "stremio"]),
         ("sec-auth-streaming", "Streaming services", ["fetcher"]),
         ("sec-auth-requests", "Downloads", ["radarr", "sonarr"]),

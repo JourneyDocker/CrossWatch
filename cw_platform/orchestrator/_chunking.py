@@ -6,6 +6,7 @@ CHUNK_SIZES: dict[str, int] = {
     "TRAKT": 500,
     "WETRAKR": 500,
     "BINGEBASE": 500,
+    "WATCHLO": 200,
     "MDBLIST": 500,
     "PUBLICMETADB": 500,
     "FLICKLIST": 1000,

@@ -211,6 +211,7 @@ _AUTH_KEYS = {
     "anilist": ("access_token", "token"),
     "mdblist": ("api_key", "access_token"),
     "publicmetadb": ("api_key",),
+    "watchlo": ("api_token",),
     "nuvio": ("access_token", "refresh_token", "profile_id"),
 }
 

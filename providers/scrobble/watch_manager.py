@@ -319,6 +319,10 @@ def _make_sink(name: str, cfg_provider: Callable[[], dict[str, Any]], instance_i
         from providers.scrobble.movieparadise.sink import MovieParadiseSink
 
         cls = MovieParadiseSink
+    elif sink == "watchlo":
+        from providers.scrobble.watchlo.sink import WatchloSink
+
+        cls = WatchloSink
     elif sink == "myanimelist":
         from providers.scrobble.myanimelist.sink import MyAnimeListSink
 

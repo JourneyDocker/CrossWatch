@@ -104,7 +104,7 @@ Trackers work per person: everyone connects their own Trakt, SIMKL or other acco
 
 ## Supported integrations
 
-CW works with Plex, Jellyfin, Emby, Silo, Tofa, SIMKL, Floppy, FlickList, Trakt, WeTrakr, AniList, MyAnimeList (MAL), Kitsu, TMDb, MDBList, Movie Paradise, PublicMetaDB, PunchPlay, BingeBase, Scrob, Tautulli, Tracearr, Kodi, Nuvio, Stremio and its own local CW Tracker.
+CW works with Plex, Jellyfin, Emby, Silo, Tofa, SIMKL, Floppy, FlickList, Trakt, WeTrakr, Watchlo, AniList, MyAnimeList (MAL), Kitsu, TMDb, MDBList, Movie Paradise, PublicMetaDB, PunchPlay, BingeBase, Scrob, Tautulli, Tracearr, Kodi, Nuvio, Stremio and its own local CW Tracker.
 
 You can also bring in your streaming history with [CrossWatch Fetcher](https://wiki.crosswatch.app/crosswatch/settings/connections/streaming-services/crosswatch-fetcher), a browser extension for Chrome, Edge, Brave and Firefox (beta).
 

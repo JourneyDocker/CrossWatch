@@ -24,6 +24,7 @@ _SINK_CREDENTIALS: dict[str, tuple[str, ...]] = {
     "punchplay": ("access_token",),
     "wetrakr": ("access_token",),
     "movieparadise": ("access_token",),
+    "watchlo": ("api_token",),
     "anilist": ("access_token",),
     "kitsu": ("access_token",),
     "myanimelist": ("access_token",),

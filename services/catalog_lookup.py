@@ -13,8 +13,9 @@ from services.interactive_sync_catalogs import configured, provider_block
 TIMEOUT = 10
 MAX_SEASONS = 12
 ID_SOURCES = ("tmdb", "imdb", "tvdb")
+_EPISODE_ID_SOURCES = (*ID_SOURCES, "watchlo")
 LABELS = {"TRAKT": "Trakt", "SIMKL": "SIMKL", "WETRAKR": "WeTrakr", "MDBLIST": "MDBList",
-          "FLICKLIST": "FlickList", "TMDB": "TMDb"}
+          "FLICKLIST": "FlickList", "WATCHLO": "Watchlo", "TMDB": "TMDb"}
 
 
 def _number(value):
@@ -34,7 +35,7 @@ def _body(response):
 
 
 def _episode(number, title=None, ids=None, runtime=None):
-    clean = {str(key): str(value) for key, value in (ids or {}).items() if key in ID_SOURCES and value not in (None, "")}
+    clean = {str(key): str(value) for key, value in (ids or {}).items() if key in _EPISODE_ID_SOURCES and value not in (None, "")}
     return dict(episode=number, title=str(title or ""), ids=clean, runtime=runtime if isinstance(runtime, (int, float)) else None)
 
 
@@ -200,6 +201,90 @@ def _wetrakr(client, cfg, instance, show_ids, seasons):
     return dict(title=str(detail.get("title") or ""), counts=counts, seasons=layout)
 
 
+def _watchlo_request(client, cfg, instance, method, path, **kwargs):
+    from providers.auth._auth_WATCHLO import API_BASE, request_with_auth
+
+    return _body(request_with_auth(client, method, f"{API_BASE}{path}", cfg=cfg, instance_id=instance,
+                                    timeout=TIMEOUT, max_retries=0, **kwargs))
+
+
+def _watchlo_show(client, cfg, instance, show_ids):
+    watchlo_id = _number(show_ids.get("watchlo"))
+    title = ""
+    if not watchlo_id:
+        payload = {"mediaType": "show", "syncEpisodes": True}
+        if _number(show_ids.get("tmdb")):
+            payload["tmdbId"] = _number(show_ids.get("tmdb"))
+        elif show_ids.get("imdb"):
+            payload["imdbId"] = str(show_ids["imdb"])
+        else:
+            return None, ""
+        body = _watchlo_request(client, cfg, instance, "POST", "/media/resolve", json=payload)
+        media = (body.get("media") if isinstance(body, dict) else None) or (body.get("item") if isinstance(body, dict) else None) or {}
+        if not isinstance(media, dict):
+            return None, ""
+        watchlo_id = _number(media.get("id") or (media.get("ids") or {}).get("watchlo"))
+        title = str(media.get("title") or media.get("name") or "")
+    return watchlo_id, title
+
+
+def _watchlo(client, cfg, instance, show_ids, seasons):
+    show, title = _watchlo_show(client, cfg, instance, show_ids)
+    if not show:
+        return None
+    body = _watchlo_request(client, cfg, instance, "GET", f"/shows/{int(show)}/seasons",
+                            params={"includeEpisodes": "true"})
+    rows = None
+    if isinstance(body, list):
+        rows = body
+    elif isinstance(body, dict):
+        for key in ("seasons", "items", "data"):
+            value = body.get(key)
+            if isinstance(value, list):
+                rows = value
+                break
+        if not title:
+            show_obj = body.get("show") if isinstance(body.get("show"), dict) else body
+            title = str(show_obj.get("title") or show_obj.get("name") or "")
+    if not isinstance(rows, list):
+        return None
+    counts, layout = {}, {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        season = _number(row.get("seasonNumber") if row.get("seasonNumber") is not None
+                         else row.get("season_number") if row.get("season_number") is not None
+                         else row.get("number") if row.get("number") is not None
+                         else row.get("season"))
+        if season is None:
+            continue
+        episodes = row.get("episodes") if isinstance(row.get("episodes"), list) else row.get("items") if isinstance(row.get("items"), list) else []
+        built = []
+        for episode in episodes:
+            if not isinstance(episode, dict):
+                continue
+            number = _number(episode.get("episodeNumber") if episode.get("episodeNumber") is not None
+                             else episode.get("episode_number") if episode.get("episode_number") is not None
+                             else episode.get("number") if episode.get("number") is not None
+                             else episode.get("episode"))
+            if not number:
+                continue
+            ids = dict(episode.get("ids") or {}) if isinstance(episode.get("ids"), dict) else {}
+            if episode.get("id") not in (None, ""):
+                ids.setdefault("watchlo", episode["id"])
+            runtime = episode.get("runtime") if isinstance(episode.get("runtime"), (int, float)) else episode.get("duration")
+            built.append(_episode(number, episode.get("title") or episode.get("name"), ids, runtime))
+        if built:
+            layout[season] = built
+            counts[season] = len(built)
+        else:
+            count = _number(row.get("episodeCount") if row.get("episodeCount") is not None
+                            else row.get("episode_count") if row.get("episode_count") is not None else row.get("count"))
+            if count is not None:
+                counts[season] = count
+    return dict(title=title, counts=counts, seasons=layout) if counts else None
+
+
 def _mdblist(client, cfg, instance, show_ids, seasons):
     from providers.sync.mdblist._auth import request_with_auth
 
@@ -217,7 +302,7 @@ def _mdblist(client, cfg, instance, show_ids, seasons):
 
 def _film(title, year, ids):
     clean = {str(key): str(value) for key, value in (ids or {}).items()
-             if key in ("imdb", "tmdb", "tvdb", "trakt", "simkl", "mdblist") and value not in (None, "")}
+             if key in ("imdb", "tmdb", "tvdb", "trakt", "simkl", "mdblist", "watchlo") and value not in (None, "")}
     return dict(title=str(title or ""), year=_number(str(year or "")[:4]), ids=clean) if clean else None
 
 
@@ -307,6 +392,27 @@ def _wetrakr_movie(client, cfg, instance, ids):
     return None
 
 
+def _watchlo_movie(client, cfg, instance, ids):
+    payload = {"mediaType": "movie"}
+    if _number(ids.get("tmdb")):
+        payload["tmdbId"] = _number(ids.get("tmdb"))
+    elif _number(ids.get("watchlo")):
+        payload["movieId"] = _number(ids.get("watchlo"))
+    elif ids.get("imdb"):
+        payload["imdbId"] = str(ids["imdb"])
+    else:
+        return None
+    body = _watchlo_request(client, cfg, instance, "POST", "/media/resolve", json=payload)
+    media = (body.get("media") if isinstance(body, dict) else None) or (body.get("item") if isinstance(body, dict) else None) or body
+    if not isinstance(media, dict):
+        return None
+    raw_ids = dict(media.get("ids") or {}) if isinstance(media.get("ids"), dict) else {}
+    if media.get("id") not in (None, ""):
+        raw_ids.setdefault("watchlo", media["id"])
+    year = media.get("year") or media.get("releaseYear") or media.get("releaseDate") or media.get("release_date")
+    return _film(media.get("title") or media.get("name"), year, raw_ids)
+
+
 def _mdblist_movie(client, cfg, instance, ids):
     from providers.sync.mdblist._auth import request_with_auth
 
@@ -320,9 +426,10 @@ def _mdblist_movie(client, cfg, instance, ids):
     return None
 
 
-FETCHERS = {"TMDB": _tmdb, "FLICKLIST": _flicklist, "TRAKT": _trakt, "SIMKL": _simkl, "WETRAKR": _wetrakr, "MDBLIST": _mdblist}
+FETCHERS = {"TMDB": _tmdb, "FLICKLIST": _flicklist, "TRAKT": _trakt, "SIMKL": _simkl, "WETRAKR": _wetrakr,
+            "WATCHLO": _watchlo, "MDBLIST": _mdblist}
 MOVIES = {"TMDB": _tmdb_movie, "FLICKLIST": _flicklist_movie, "TRAKT": _trakt_movie, "SIMKL": _simkl_movie,
-          "WETRAKR": _wetrakr_movie, "MDBLIST": _mdblist_movie}
+          "WETRAKR": _wetrakr_movie, "WATCHLO": _watchlo_movie, "MDBLIST": _mdblist_movie}
 
 
 def available(cfg, provider, instance="default"):

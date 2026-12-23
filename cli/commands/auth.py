@@ -158,6 +158,7 @@ ENDPOINTS: dict[str, Endpoints] = {
     "TRACEARR": Endpoints(submit="/api/tracearr/save", disconnect="/api/tracearr/disconnect"),
     "FETCHER": Endpoints(disconnect="/api/fetcher/disconnect"),
     "PUBLICMETADB": Endpoints(submit="/api/publicmetadb/save", disconnect="/api/publicmetadb/disconnect"),
+    "WATCHLO": Endpoints(submit="/api/watchlo/save", disconnect="/api/watchlo/disconnect"),
     "TMDB": Endpoints(submit="/api/tmdb_sync/save", disconnect="/api/tmdb_sync/disconnect"),
     "CROSSWATCH": Endpoints(submit="/api/crosswatch/connect", disconnect="/api/crosswatch/disconnect"),
 }

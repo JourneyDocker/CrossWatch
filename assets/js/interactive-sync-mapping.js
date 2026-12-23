@@ -4,7 +4,7 @@
 const I18N = () => globalThis.window?.CW?.I18n || globalThis.window?.__cwI18n;
 const T = (key, vars) => I18N()?.t?.(key, vars) ?? key;
 const TH = (key, vars) => I18N()?.html?.(key, vars) ?? key;
-const ID_FIELDS = ["tmdb", "imdb", "tvdb", "trakt", "simkl", "mdblist", "wetrakr", "anilist", "mal", "anidb"];
+const ID_FIELDS = ["tmdb", "imdb", "tvdb", "trakt", "simkl", "mdblist", "wetrakr", "watchlo", "anilist", "mal", "anidb"];
 const icon = name => `<span class="material-symbols-rounded" aria-hidden="true">${name}</span>`;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 export const seriesTitle = item => String(item.series_title || item.show_title || item.title || "").replace(/\s*[·-]?\s*S\d+E\d+.*$/i, "").trim();
