@@ -121,7 +121,10 @@
         "historyHelpLabel": "Recent history widget setting help",
         "scrobble": "Recent scrobble widget",
         "scrobbleHelp": "Recent Scrobble widget: Shows or hides the Main screen recent scrobble widget below Watchlist.",
-        "scrobbleHelpLabel": "Recent Scrobble widget setting help"
+        "scrobbleHelpLabel": "Recent Scrobble widget setting help",
+        "stats": "Statistics card",
+        "statsHelp": "Statistics card: Shows or hides the Statistics card on the Main screen. When hidden, the Sync Hub card uses the full width.",
+        "statsHelpLabel": "Statistics card setting help"
       },
       "visibility": {
         "title": "Visibility",

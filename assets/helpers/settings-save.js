@@ -678,6 +678,7 @@ async function saveSettings() {
       show_recent_history_widget: typeof serverCfg?.ui?.show_recent_history_widget === "boolean" ? !!serverCfg.ui.show_recent_history_widget : true,
       show_latest_ratings_widget: typeof serverCfg?.ui?.show_latest_ratings_widget === "boolean" ? !!serverCfg.ui.show_latest_ratings_widget : true,
       show_recent_scrobble_widget: typeof serverCfg?.ui?.show_recent_scrobble_widget === "boolean" ? !!serverCfg.ui.show_recent_scrobble_widget : true,
+      show_stats_card: typeof serverCfg?.ui?.show_stats_card === "boolean" ? !!serverCfg.ui.show_stats_card : true,
       recent_history_display: normalizeUiDisplay(serverCfg?.ui?.recent_history_display, 3),
       latest_ratings_display: normalizeUiDisplay(serverCfg?.ui?.latest_ratings_display, 3),
       recent_activity_display: normalizeUiDisplay(serverCfg?.ui?.recent_activity_display, Number(serverCfg?.ui?.recent_activity_limit)),
@@ -692,7 +693,7 @@ async function saveSettings() {
       protocol: _cwNorm(serverCfg?.ui?.protocol).toLowerCase() === "https" ? "https" : "http"
     };
 
-    [["ui_show_watchlist_preview", "show_watchlist_preview"], ["ui_show_playingcard", "show_playingcard"], ["ui_show_recent_activity", "show_recent_activity"], ["ui_show_recent_history_widget", "show_recent_history_widget"], ["ui_show_latest_ratings_widget", "show_latest_ratings_widget"], ["ui_show_recent_scrobble_widget", "show_recent_scrobble_widget"], ["ui_show_quick_add_desktop", "show_quick_add_desktop"], ["ui_show_quick_add_mobile", "show_quick_add_mobile"]].forEach(([id, key]) => {
+    [["ui_show_watchlist_preview", "show_watchlist_preview"], ["ui_show_playingcard", "show_playingcard"], ["ui_show_recent_activity", "show_recent_activity"], ["ui_show_recent_history_widget", "show_recent_history_widget"], ["ui_show_latest_ratings_widget", "show_latest_ratings_widget"], ["ui_show_recent_scrobble_widget", "show_recent_scrobble_widget"], ["ui_show_stats_card", "show_stats_card"], ["ui_show_quick_add_desktop", "show_quick_add_desktop"], ["ui_show_quick_add_mobile", "show_quick_add_mobile"]].forEach(([id, key]) => {
       const el = _cwEl(id);
       if (!el) return;
       const next = el.checked;

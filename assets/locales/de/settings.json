@@ -121,7 +121,10 @@
         "historyHelpLabel": "Hilfe zum Widget «Letzter Verlauf»",
         "scrobble": "Widget «Letzte Scrobbles»",
         "scrobbleHelp": "Widget «Letzter Scrobble»: Zeigt oder verbirgt auf dem Startbildschirm das Widget mit dem letzten Scrobble unter der Watchlist.",
-        "scrobbleHelpLabel": "Hilfe zum Widget «Letzter Scrobble»"
+        "scrobbleHelpLabel": "Hilfe zum Widget «Letzter Scrobble»",
+        "stats": "Statistik-Karte",
+        "statsHelp": "Statistik-Karte: Zeigt oder verbirgt die Statistik-Karte auf dem Startbildschirm. Wenn sie ausgeblendet ist, nutzt die Sync Hub-Karte die volle Breite.",
+        "statsHelpLabel": "Hilfe zur Einstellung der Statistik-Karte"
       },
       "visibility": {
         "title": "Sichtbarkeit",

@@ -121,7 +121,10 @@
         "historyHelpLabel": "最近观看记录小组件设置说明",
         "scrobble": "最近播放记录上报小组件",
         "scrobbleHelp": "最近播放记录上报小组件：在主页的待看清单下方显示或隐藏最近播放记录上报小组件。",
-        "scrobbleHelpLabel": "最近播放记录上报小组件设置说明"
+        "scrobbleHelpLabel": "最近播放记录上报小组件设置说明",
+        "stats": "统计卡片",
+        "statsHelp": "统计卡片：在主页上显示或隐藏统计卡片。隐藏后，同步中心卡片将占据全宽。",
+        "statsHelpLabel": "统计卡片设置说明"
       },
       "visibility": {
         "title": "显示",

@@ -1962,6 +1962,13 @@ __CW_NAV_PROFILE_MENU__
                             </div>
                             <span class="cw-page-settings-switch"><input id="ui_show_latest_ratings_widget" name="ui_show_latest_ratings_widget" type="checkbox" role="switch" checked><span aria-hidden="true"></span></span>
                           </div>
+                          <div class="cw-page-settings-row">
+                            <div class="cw-field-label-row">
+                              <label class="cw-page-settings-label" for="ui_show_stats_card">[[t:settings.ui.widgets.stats]]</label>
+                              <button type="button" class="cw-field-help material-symbols-rounded" title="[[t:settings.ui.widgets.statsHelp]]" aria-label="[[t:settings.ui.widgets.statsHelpLabel]]">help</button>
+                            </div>
+                            <span class="cw-page-settings-switch"><input id="ui_show_stats_card" name="ui_show_stats_card" type="checkbox" role="switch" checked><span aria-hidden="true"></span></span>
+                          </div>
                         </div>
                         <div class="cw-page-settings-column">
                           <div class="cw-page-settings-row">

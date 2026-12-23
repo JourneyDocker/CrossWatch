@@ -121,7 +121,10 @@
         "historyHelpLabel": "最近觀看紀錄小工具設定說明",
         "scrobble": "最近播放紀錄回報小工具",
         "scrobbleHelp": "最近播放紀錄回報小工具：在主頁的待看清單下方顯示或隱藏最近播放紀錄回報小工具。",
-        "scrobbleHelpLabel": "最近播放紀錄回報小工具設定說明"
+        "scrobbleHelpLabel": "最近播放紀錄回報小工具設定說明",
+        "stats": "統計卡片",
+        "statsHelp": "統計卡片：在主頁上顯示或隱藏統計卡片。隱藏後，同步中心卡片將佔滿全寬。",
+        "statsHelpLabel": "統計卡片設定說明"
       },
       "visibility": {
         "title": "顯示",

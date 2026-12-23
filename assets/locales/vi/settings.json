@@ -121,7 +121,10 @@
         "historyHelpLabel": "Trợ giúp cài đặt tiện ích lịch sử gần đây",
         "scrobble": "Tiện ích ghi nhận lượt xem gần đây",
         "scrobbleHelp": "Tiện ích ghi nhận lượt xem gần đây: Hiện hoặc ẩn tiện ích ghi nhận lượt xem gần đây bên dưới Danh sách xem trên Trang chính.",
-        "scrobbleHelpLabel": "Trợ giúp cài đặt tiện ích ghi nhận lượt xem gần đây"
+        "scrobbleHelpLabel": "Trợ giúp cài đặt tiện ích ghi nhận lượt xem gần đây",
+        "stats": "Thẻ thống kê",
+        "statsHelp": "Thẻ thống kê: Hiện hoặc ẩn thẻ Thống kê trên Trang chính. Khi ẩn, thẻ Sync Hub sẽ chiếm toàn bộ chiều rộng.",
+        "statsHelpLabel": "Trợ giúp cài đặt thẻ thống kê"
       },
       "visibility": {
         "title": "Hiển thị",

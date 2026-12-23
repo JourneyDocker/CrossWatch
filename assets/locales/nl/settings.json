@@ -121,7 +121,10 @@
         "historyHelpLabel": "Hulp bij instelling widget recente geschiedenis",
         "scrobble": "Widget recente scrobbles",
         "scrobbleHelp": "Widget recente scrobbles: toont of verbergt de widget met recente scrobbles onder de watchlist op het startscherm.",
-        "scrobbleHelpLabel": "Hulp bij instelling widget recente scrobbles"
+        "scrobbleHelpLabel": "Hulp bij instelling widget recente scrobbles",
+        "stats": "Statistiekenkaart",
+        "statsHelp": "Statistiekenkaart: toont of verbergt de statistiekenkaart op het startscherm. Als deze verborgen is, gebruikt de Sync Hub-kaart de volledige breedte.",
+        "statsHelpLabel": "Hulp bij instelling statistiekenkaart"
       },
       "visibility": {
         "title": "Zichtbaarheid",

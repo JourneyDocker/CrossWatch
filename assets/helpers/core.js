@@ -768,6 +768,27 @@
     });
   }
 
+  function statsCardHiddenByConfig() {
+    const cfg = window._cfgCache && typeof window._cfgCache === "object" ? window._cfgCache : {};
+    const ui = cfg.ui && typeof cfg.ui === "object" ? cfg.ui : (cfg.user_interface && typeof cfg.user_interface === "object" ? cfg.user_interface : {});
+    return ui.show_stats_card === false;
+  }
+
+  function applyStatsCardPreference() {
+    const hideStats = statsCardHiddenByConfig();
+    const layout = byId("layout");
+    const statsCard = byId("stats-card");
+    const tab = String(state.currentTab || document.documentElement?.dataset?.tab || document.body?.dataset?.tab || "main").toLowerCase();
+    const onMain = tab === "main";
+    layout?.classList.toggle("cw-stats-hidden", hideStats);
+    if (statsCard) statsCard.classList.toggle("hidden", !onMain || hideStats);
+    if (layout && onMain) {
+      const statsVisible = !!(statsCard && !statsCard.classList.contains("hidden"));
+      layout.classList.toggle("full", hideStats || (!state.appDebug && !statsVisible));
+    }
+    return hideStats;
+  }
+
   function applyStatusSideEffects() {
     const opsCard = byId("ops-card");
     const onMain = opsCard ? !opsCard.classList.contains("hidden") : true;
@@ -775,8 +796,9 @@
     const layout = byId("layout");
     const statsCard = byId("stats-card");
     const statsVisible = !!(statsCard && !statsCard.classList.contains("hidden"));
+    const hideStats = statsCardHiddenByConfig();
     logPanel?.classList.toggle("hidden", !(state.appDebug && onMain));
-    layout?.classList.toggle("full", onMain && !state.appDebug && !statsVisible);
+    layout?.classList.toggle("full", onMain && (hideStats || (!state.appDebug && !statsVisible)));
   }
 
   function buildStatusUIState(statusPayload, providers) {
@@ -968,7 +990,18 @@
     const layout = byId("layout");
     if (!layout) return;
     layout.classList.remove("single", "full");
-    byId("stats-card")?.classList.remove("hidden");
+    applyStatsCardPreference();
+  }
+
+  async function syncStatsCardPreference() {
+    try {
+      let cfg = window._cfgCache;
+      if ((!cfg || typeof cfg !== "object" || !Object.keys(cfg).length) && typeof window.CW?.API?.Config?.load === "function") {
+        cfg = await window.CW.API.Config.load(false);
+        if (cfg && typeof cfg === "object") window._cfgCache = cfg;
+      }
+    } catch {}
+    try { applyStatsCardPreference(); } catch {}
   }
 
   async function hardRefreshMain() {
@@ -979,6 +1012,7 @@
     if (!window.esLogs) queueSafe(() => window.openLogStream?.());
 
     const pending = [
+      syncStatsCardPreference(),
       refreshStatus(false),
       Promise.resolve(window.updatePreviewVisibility?.()),
       Promise.resolve(typeof window.Insights?.refreshInsightsFastThenFull === "function"
@@ -1005,7 +1039,7 @@
 
   function setPageVisibility(tab) {
     byId("ops-card")?.classList.toggle("hidden", tab !== "main");
-    byId("stats-card")?.classList.toggle("hidden", tab !== "main");
+    byId("stats-card")?.classList.toggle("hidden", tab !== "main" || statsCardHiddenByConfig());
     if (tab !== "main") byId("placeholder-card")?.classList.add("hidden");
 
     byId("page-snapshots")?.classList.toggle("hidden", tab !== "snapshots");
